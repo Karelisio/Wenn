@@ -5,6 +5,8 @@ Historique des changements de Wenn, visibles directement dans l'app (Réglages
 
 ## Non publié
 
+## v1.1.0 — 2026-12-02
+
 - Nouveau serveur pour le mode Duo, plus rapide et plus discret : plus de
   connexion par e-mail. Chaque téléphone se lie à l'espace avec un code à 6
   chiffres (Réglages → Couple lié). Après cette mise à jour, entre une fois le
