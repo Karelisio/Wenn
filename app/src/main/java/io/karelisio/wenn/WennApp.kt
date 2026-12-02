@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.karelisio.wenn.crash.CrashLog
 import io.karelisio.wenn.domain.AppMode
+import io.karelisio.wenn.widget.WidgetUpdater
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -26,6 +27,9 @@ class WennApp : Application() {
         // En premier : une fermeture brutale pendant l'initialisation est aussi gardée.
         CrashLog.install(this)
         container = AppContainer(this)
+        // Widgets recalculés après chaque sync reçue (même appli fermée, SyncWorker),
+        // saisie locale ou purge.
+        container.onDataChanged = { WidgetUpdater.refreshAll(this) }
 
         // Rappel de règles recalé à chaque changement de prédiction, de délai ou de mode.
         container.appScope.launch {
@@ -42,6 +46,13 @@ class WennApp : Application() {
                 }
             },
         )
+
+        // Changement de mode ou d'appairage (et ouverture de l'appli) : widgets à jour.
+        container.appScope.launch {
+            combine(container.settingsStore.mode, container.duoSession) { mode, session -> mode to session }
+                .distinctUntilChanged()
+                .collect { WidgetUpdater.refreshAll(this@WennApp) }
+        }
 
         container.appScope.launch {
             combine(container.settingsStore.mode, container.duoSession) { mode, session ->

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Couleurs de marque (icône, splash) -->
+    <!-- Couleurs de marque (icône, splash, aperçu des widgets) -->
     <color name="ic_launcher_background">#F6C9DC</color>
+    <color name="brand_dot">#A13A5C</color>
     <!-- Fond de fenêtre avant le premier rendu Compose (évite un flash) -->
     <color name="window_background">#FFF8F9</color>
 </resources>

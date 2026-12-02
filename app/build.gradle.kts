@@ -124,6 +124,9 @@ dependencies {
     // Push FCM (sans analytics). Appelé seulement si BuildConfig.FCM_ENABLED.
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    // Widgets (Glance) : jours restants et Orbite.
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

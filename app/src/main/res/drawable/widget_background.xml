@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fond des widgets avant Android 12 (teinté aux couleurs du thème) et de leur aperçu. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/ic_launcher_background" />
+    <corners android:radius="24dp" />
+</shape>

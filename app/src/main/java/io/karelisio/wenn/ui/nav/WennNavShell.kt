@@ -22,8 +22,8 @@ import io.karelisio.wenn.AppContainer
 import io.karelisio.wenn.R
 import io.karelisio.wenn.data.CycleRepository
 import io.karelisio.wenn.ui.calendar.CalendarScreen
-import io.karelisio.wenn.ui.screens.TrendsScreen
 import io.karelisio.wenn.ui.settings.SettingsScreen
+import io.karelisio.wenn.ui.trends.TrendsScreen
 
 /** Onglets de la barre du bas. */
 enum class TopLevelDestination(
@@ -79,7 +79,7 @@ fun WennNavShell(
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(TopLevelDestination.Calendar.route) { CalendarScreen(repository) }
-            composable(TopLevelDestination.Trends.route) { TrendsScreen() }
+            composable(TopLevelDestination.Trends.route) { TrendsScreen(repository) }
             composable(TopLevelDestination.Settings.route) {
                 SettingsScreen(container = container, repository = repository, onChangeMode = onChangeMode)
             }

@@ -6,7 +6,33 @@
     <string name="nav_trends">Tendances</string>
     <string name="nav_settings">Réglages</string>
 
-    <string name="trends_placeholder">Tes tendances arrivent bientôt ici.</string>
+    <!-- Tendances -->
+    <string name="trends_subtitle">Régularité du cycle au fil des mois</string>
+    <string name="trends_average">Moyenne</string>
+    <string name="trends_period">Règles</string>
+    <string name="trends_variability">Variabilité</string>
+    <string name="trends_days_value">%1$d j</string>
+    <string name="trends_variability_value">±%1$d j</string>
+    <string name="trends_no_value" translatable="false">—</string>
+    <string name="trends_cycle_length_title">📈 Longueur du cycle</string>
+    <string name="trends_cycle_length_empty">Pas encore assez de données. Enregistre au moins deux cycles complets pour voir apparaître le graphique de tendance.</string>
+    <string name="trends_flow_title">🩸 Flux</string>
+    <string name="trends_flow_empty">Pas encore de flux enregistré.</string>
+    <string name="trends_pain_title">🔥 Douleurs</string>
+    <string name="trends_pain_empty">Pas encore de douleur enregistrée.</string>
+    <string name="trends_compare_title">Comparaison flux / douleurs</string>
+    <string name="trends_compare_empty">Pas encore assez de données pour comparer.</string>
+    <string name="trends_series_cycle">Longueur du cycle</string>
+    <string name="trends_series_flow">Flux</string>
+    <string name="trends_series_pain">Douleur</string>
+    <string name="trends_cycle_value">%1$d jours</string>
+    <string name="trends_level_spotting">Spotting</string>
+    <string name="trends_level_light">Léger</string>
+    <string name="trends_level_medium">Moyen</string>
+    <string name="trends_level_strong">Fort</string>
+    <string name="trends_tap_hint">Touche un point pour voir le détail.</string>
+    <!-- Graphique lu par TalkBack : un point par ligne -->
+    <string name="trends_point">%1$s : %2$s</string>
 
     <!-- Choix du mode (premier lancement) -->
     <string name="mode_select_question">Comment veux-tu utiliser l\'app ?</string>
@@ -237,4 +263,15 @@
     <string name="couple_delete_word" translatable="false">supprimer</string>
     <string name="couple_delete_export">Exporter une sauvegarde d\'abord</string>
     <string name="couple_delete_confirm">Supprimer définitivement</string>
+    <!-- Widgets -->
+    <string name="widget_days_remaining_description">Wenn — jours restants avant les prochaines règles</string>
+    <string name="widget_orbit_description">Wenn — orbite du cycle avec le nombre de jours restants</string>
+    <string name="widget_no_data_emoji" translatable="false">🌸</string>
+    <string name="widget_period_emoji" translatable="false">🩸</string>
+    <string name="widget_no_data_label">Ouvre Wenn</string>
+    <string name="widget_period_label">Règles attendues</string>
+    <string name="widget_one_day_label">jour avant les règles</string>
+    <string name="widget_days_label">jours avant les règles</string>
+    <string name="widget_orbit_content_description">Orbite du cycle : %1$s</string>
+    <string name="widget_preview_days" translatable="false">12</string>
 </resources>

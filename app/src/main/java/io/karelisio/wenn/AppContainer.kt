@@ -86,7 +86,7 @@ class AppContainer(context: Context) {
 
     /**
      * Appelé quand les données affichées changent (sync reçue, saisie locale,
-     * purge) : branchement des widgets et rappels aux jalons suivants.
+     * purge) : rafraîchit les widgets (branché dans [WennApp]).
      */
     @Volatile
     var onDataChanged: () -> Unit = {}

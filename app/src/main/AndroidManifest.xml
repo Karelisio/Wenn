@@ -72,6 +72,30 @@
             android:name=".update.InstallResultReceiver"
             android:exported="false" />
 
+        <!-- Widgets (Glance). Mêmes noms de récepteurs et de fichiers xml que la v1 :
+             les widgets déjà posés restent en place après la mise à jour. -->
+        <receiver
+            android:name=".WennWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_days_remaining_info" />
+        </receiver>
+
+        <receiver
+            android:name=".WennOrbitWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_orbit_info" />
+        </receiver>
+
         <!-- Jeton FCM demandé à la main, seulement en Duo appairé (AppContainer.refreshFcmToken). -->
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
