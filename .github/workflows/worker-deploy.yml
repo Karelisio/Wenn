@@ -62,7 +62,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: npx wrangler deploy
 
-      # Compte de service Firebase (JSON, le même que Mago) : secret GitHub
+      # Compte de service Firebase (JSON, projet wenn-a4925) : secret GitHub
       # FCM_SERVICE_ACCOUNT recopié en secret du Worker (idempotent).
       - name: Set FCM secret
         if: github.ref == 'refs/heads/main'

@@ -293,10 +293,10 @@ Facultatifs mais nécessaires pour le temps réel et le Worker :
 
 | Secret | Description |
 | --- | --- |
-| `GOOGLE_SERVICES_JSON` | `google-services.json` de l'app Android `io.karelisio.wenn` (projet Firebase commun avec Mago), encodé en base64 |
+| `GOOGLE_SERVICES_JSON` | `google-services.json` de l'app Android `io.karelisio.wenn` (projet Firebase `wenn-a4925`), encodé en base64 |
 | `CLOUDFLARE_API_TOKEN` | Jeton Cloudflare (Workers + D1 en écriture) pour `worker-deploy.yml` |
 | `CLOUDFLARE_ACCOUNT_ID` | Facultatif si le jeton n'accède qu'à un compte |
-| `FCM_SERVICE_ACCOUNT` | JSON du compte de service Firebase (le même que Mago), recopié en secret du Worker |
+| `FCM_SERVICE_ACCOUNT` | JSON du compte de service Firebase du projet `wenn-a4925`, recopié en secret du Worker |
 
 Une fois les quatre secrets de signature renseignés, chaque run produit un APK signé
 téléchargeable depuis l'onglet **Actions > Build Android APK > Artifacts**, et

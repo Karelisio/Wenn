@@ -11,4 +11,4 @@ migrations_dir = "migrations"
 
 # Secret (jamais dans le repo), posé par la CI depuis le secret GitHub
 # FCM_SERVICE_ACCOUNT (worker-deploy.yml), ou : npx wrangler secret put FCM_SERVICE_ACCOUNT
-# (contenu JSON du compte de service Firebase, le même que pour Mago).
+# (contenu JSON du compte de service Firebase du projet wenn-a4925).
