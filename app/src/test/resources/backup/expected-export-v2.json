@@ -1,0 +1,43 @@
+{
+  "app": "wenn",
+  "version": 2,
+  "exportedAt": "2026-07-01T08:30:00.123Z",
+  "coupleName": "Nous",
+  "cycleDays": [
+    {
+      "date": "2026-07-01",
+      "flow": "moyen",
+      "vaginal_pain": "leger",
+      "symptoms": [
+        "crampes",
+        "migraine"
+      ],
+      "mood": "stressée",
+      "note": "fatiguée"
+    },
+    {
+      "date": "2026-07-02",
+      "flow": "spotting",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": "😊",
+      "note": "ligne 1\nligne 2 \"citée\" \\ tab\t fin\u0001"
+    },
+    {
+      "date": "2026-07-03",
+      "flow": null,
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": null,
+      "note": null
+    }
+  ],
+  "partnerNotes": [
+    {
+      "date": "2026-07-01",
+      "message": "courage 💕",
+      "author_id": "me",
+      "created_at": "2026-07-01T09:00:00.000Z"
+    }
+  ]
+}

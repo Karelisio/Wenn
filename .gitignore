@@ -1,39 +1,26 @@
-# Dépendances
+# Dépendances Node (worker/, scripts)
 node_modules/
-
-# Build
-dist/
-dist-ssr/
-*.local
-*.tsbuildinfo
 
 # Env
 .env
 .env.*
-!.env.example
+
+# Appli native (Gradle à la racine)
+.gradle/
+build/
+app/build/
+local.properties
+.kotlin/
+*.iml
+captures/
 
 # Secrets Android
 *.keystore
 *.jks
-android/app/release.keystore
-android/local.properties
-android/app/google-services.json
-
-# Android build artifacts
-android/build/
-android/app/build/
-android/.gradle/
-android/captures/
-android/local.properties
+app/google-services.json
+app/release.keystore
 *.apk
 *.aab
-
-# iOS
-ios/App/Pods/
-ios/App/build/
-ios/App/App.xcworkspace/xcuserdata
-ios/App/App.xcodeproj/xcuserdata
-ios/App/App.xcodeproj/project.xcworkspace/xcuserdata
 
 # Editor / OS
 .DS_Store
@@ -43,8 +30,6 @@ ios/App/App.xcodeproj/project.xcworkspace/xcuserdata
 
 # Logs
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
 # Wrangler (état local du Worker)
 worker/.wrangler/

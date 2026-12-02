@@ -3,12 +3,10 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
-# Un seul run à la fois par branche/tag, et jamais d'annulation en cours de route :
-# un run de main interrompu en pleine publication laisserait une Release à moitié
-# faite. Un run en attente est remplacé par le plus récent (qui contient tout).
+# Un seul run à la fois par branche, jamais annulé en cours de route : un run
+# de main interrompu en pleine publication laisserait une Release à moitié faite.
 concurrency:
   group: build-android-${{ github.ref }}
   cancel-in-progress: false
@@ -19,29 +17,28 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      # Publication (Release GitHub + tag, et archivage du changelog sur main)
-      # seulement pour main et les tags v* ; ailleurs, simple build.
-      PUBLISH: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      # Node 22 : npm run check lance les tests avec --experimental-strip-types.
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      # Tests du script de changelog (Node préinstallé sur ubuntu-latest).
+      - name: Tests des scripts de release
+        run: node --test scripts/*.test.mjs
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v6
         with:
-          node-version: "22"
-          cache: "npm"
+          distribution: "temurin"
+          java-version: "21"
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
 
-      # Sans ces secrets, le build « réussissait » quand même avec un APK non signé
-      # (qui ne s'installe pas). On s'arrête net.
+      # Sans ces secrets, le build « réussirait » avec un APK non signé (qui ne
+      # s'installe pas par-dessus la v1). On s'arrête net.
       - name: Vérifier les secrets
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -58,171 +55,118 @@ jobs:
             exit 1
           fi
 
-      # Version à publier : tag poussé à la main ; sinon le fichier VERSION s'il
-      # annonce une version plus récente que le dernier tag vX.Y.Z (bump mineur ou
-      # majeur) ; sinon le prochain patch après ce dernier tag. Rien n'est créé ni poussé ici : le tag naît avec la
-      # Release, une fois l'APK signé construit (un build raté ne laisse plus de
-      # tag orphelin, ni de notes archivées que personne ne verra).
+      # Version = fichier VERSION (lu aussi par Gradle), tag = vVERSION.
+      # Publication seulement sur main et si ce tag n'existe pas encore : pour
+      # publier, on monte VERSION. Sinon, simple build. Le tag naît avec la
+      # Release, une fois l'APK signé construit.
       - name: Déterminer la version
         id: version
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            TAG="$GITHUB_REF_NAME"
-          else
-            LATEST=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
-            FILE_VERSION=$(tr -d '[:space:]' < VERSION 2>/dev/null || true)
-            if [ -n "$FILE_VERSION" ] && [ "v$FILE_VERSION" != "$LATEST" ] && \
-               [ "$(printf '%s\n%s\n' "v$FILE_VERSION" "$LATEST" | sort -V | tail -n1)" = "v$FILE_VERSION" ]; then
-              TAG="v$FILE_VERSION"
-            elif [ -z "$LATEST" ]; then
-              TAG="v1.0.0"
-            else
-              IFS='.' read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
-              TAG="v${MAJOR}.${MINOR}.$((PATCH + 1))"
-            fi
-          fi
-          if ! [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Tag « $TAG » invalide : format attendu vX.Y.Z"
+          VERSION=$(tr -d '[:space:]' < VERSION)
+          if ! [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::VERSION « $VERSION » invalide : format attendu X.Y.Z"
             exit 1
           fi
           MAJOR=$((10#${BASH_REMATCH[1]})); MINOR=$((10#${BASH_REMATCH[2]})); PATCH=$((10#${BASH_REMATCH[3]}))
-          if (( MAJOR > 2000 || MINOR > 999 || PATCH > 999 )); then
-            echo "::error::$TAG : versionCode impossible (majeur ≤ 2000, mineur et patch ≤ 999)"
+          if (( MAJOR > 2100 || MINOR > 999 || PATCH > 999 )); then
+            echo "::error::$VERSION : versionCode impossible (majeur ≤ 2100, mineur et patch ≤ 999)"
             exit 1
           fi
-          # versionCode croissant avec la version (v1.0.20 -> 1000020), bien au-dessus
-          # des anciens codes (numéro de run) : chaque mise à jour s'installe par-dessus.
-          # Un build hors release prend le code de la version à venir : installable
-          # par-dessus la version actuelle, et la vraie release passera ensuite dessus.
           CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
-          if [ "$PUBLISH" = "true" ]; then
-            NAME="${TAG#v}"
-          else
-            NAME="0.0.0-${GITHUB_SHA::7}"
+          TAG="v$VERSION"
+          PUBLISH=false
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+              echo "::notice::$TAG existe déjà : simple build (monter VERSION pour publier)."
+            else
+              PUBLISH=true
+            fi
           fi
           {
+            echo "version=$VERSION"
             echo "tag=$TAG"
             echo "code=$CODE"
-            echo "name=$NAME"
+            echo "publish=$PUBLISH"
           } >> "$GITHUB_OUTPUT"
-          echo "Version : $NAME (versionCode $CODE), tag de release : $TAG"
+          echo "Version : $VERSION (versionCode $CODE), tag $TAG, publication : $PUBLISH"
 
-      # Notes de la Release (affichées dans l'app : Réglages > Mises à jour) : la
-      # section « ## Non publié » de CHANGELOG.md, ou une note par défaut si elle
-      # est vide. Sur main, seulement ce qui n'a pas déjà été publié par un run
-      # précédent (voir scripts/release-changelog.mjs).
-      - name: Extraire les notes de version
-        if: env.PUBLISH == 'true'
-        run: |
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            git fetch origin main
-            git show origin/main:CHANGELOG.md > "$RUNNER_TEMP/CHANGELOG.main.md"
-            node scripts/release-changelog.mjs notes "$RUNNER_TEMP/release_notes.md" "$RUNNER_TEMP/CHANGELOG.main.md"
-          else
-            node scripts/release-changelog.mjs notes "$RUNNER_TEMP/release_notes.md"
-          fi
-          cat "$RUNNER_TEMP/release_notes.md"
+      - name: Decode Android keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release.keystore
 
-      - name: Types et tests (npm run check)
-        run: npm run check
-
-      # Firebase (push FCM de synchro) : google-services.json est gitignored,
-      # décodé depuis le secret GOOGLE_SERVICES_JSON (base64). Sans lui, l'app
-      # marche quand même (synchro à l'ouverture), sans push.
+      # Firebase (push FCM) : google-services.json est gitignoré, décodé depuis
+      # le secret GOOGLE_SERVICES_JSON (base64). Sans lui, pas de push.
       - name: Configurer Firebase (google-services.json)
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            echo "$GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json
-            echo "VITE_FCM_ENABLED=1" >> "$GITHUB_ENV"
+            echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
             echo "google-services.json écrit."
           else
             echo "::warning::Secret GOOGLE_SERVICES_JSON absent : pas de push FCM."
           fi
 
-      - name: Build React frontend
-        run: npm run build
-
-      - name: Sync Capacitor (Android)
-        run: npx cap sync android
-
-      - name: Stamp app version
-        working-directory: android
+      - name: Tests, lint et APK release
         env:
-          VERSION_CODE: ${{ steps.version.outputs.code }}
-          VERSION_NAME: ${{ steps.version.outputs.name }}
-        run: |
-          sed -i "s/versionCode 1$/versionCode $VERSION_CODE/" app/build.gradle
-          sed -i "s/versionName \"1.0\"/versionName \"$VERSION_NAME\"/" app/build.gradle
-          if ! grep -q "versionCode $VERSION_CODE$" app/build.gradle || ! grep -q "versionName \"$VERSION_NAME\"" app/build.gradle; then
-            echo "::error::Version non tamponnée dans android/app/build.gradle (versionCode 1 / versionName \"1.0\" attendus)"
-            exit 1
-          fi
-          echo "Version : code=$VERSION_CODE name=$VERSION_NAME"
-
-      - name: Setup JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "21"
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Decode Android keystore
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/android/app/release.keystore"
-
-      - name: Print signing certificate SHA256 (for App Links / assetlinks.json)
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: |
-          keytool -list -v \
-            -keystore "${{ github.workspace }}/android/app/release.keystore" \
-            -alias "$ANDROID_KEY_ALIAS" \
-            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
-            | grep "SHA256:"
-
-      - name: Build signed release APK
-        working-directory: android
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/app/release.keystore
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/app/release.keystore
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew testDebugUnitTest lint assembleRelease --no-daemon
 
       - name: Remove decoded keystore
         if: always()
-        run: rm -f "${{ github.workspace }}/android/app/release.keystore"
+        run: rm -f app/release.keystore app/google-services.json
 
       # Gradle ne produit app-release.apk que s'il a signé (sinon
       # app-release-unsigned.apk, qui ne s'installe pas) : jamais publié.
-      - name: Locate signed APK
+      # Le versionCode doit être celui attendu, sinon Android refuserait la MAJ.
+      - name: Vérifier l'APK signé
+        env:
+          EXPECTED_CODE: ${{ steps.version.outputs.code }}
+          EXPECTED_NAME: ${{ steps.version.outputs.version }}
         run: |
-          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK_PATH" ]; then
             echo "::error::APK signé introuvable ($APK_PATH) : la signature a échoué ?"
-            ls -la android/app/build/outputs/apk/release || true
+            ls -la app/build/outputs/apk/release || true
+            exit 1
+          fi
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)/aapt2"
+          BADGING=$("$AAPT2" dump badging "$APK_PATH" | head -n1)
+          echo "$BADGING"
+          CODE=$(sed -nE "s/.*versionCode='([0-9]+)'.*/\1/p" <<< "$BADGING")
+          NAME=$(sed -nE "s/.*versionName='([^']+)'.*/\1/p" <<< "$BADGING")
+          if [ "$CODE" != "$EXPECTED_CODE" ] || [ "$NAME" != "$EXPECTED_NAME" ]; then
+            echo "::error::APK en $NAME ($CODE), attendu $EXPECTED_NAME ($EXPECTED_CODE)"
             exit 1
           fi
           cp "$APK_PATH" wenn-release.apk
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wenn-release-apk
           path: wenn-release.apk
           retention-days: 30
 
+      # Notes de la Release (affichées dans l'app) : la section « ## Non publié »
+      # de CHANGELOG.md, sans ce qu'un run précédent a déjà publié (voir
+      # scripts/release-changelog.mjs).
+      - name: Extraire les notes de version
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          git fetch origin main
+          git show origin/main:CHANGELOG.md > "$RUNNER_TEMP/CHANGELOG.main.md"
+          node scripts/release-changelog.mjs notes "$RUNNER_TEMP/release_notes.md" "$RUNNER_TEMP/CHANGELOG.main.md"
+          cat "$RUNNER_TEMP/release_notes.md"
+
       # Le tag est créé ici, avec la Release, sur le commit construit. Créé avec
       # le jeton par défaut, il ne redéclenche pas ce workflow.
       - name: Publish GitHub Release
-        if: env.PUBLISH == 'true'
+        if: steps.version.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
@@ -231,13 +175,11 @@ jobs:
           body_path: ${{ runner.temp }}/release_notes.md
           fail_on_unmatched_files: true
 
-      # Range les notes publiées sous « ## vX.Y.Z — DATE » (nouvelle section
-      # « ## Non publié » vide au-dessus) et pousse sur main. Si main a bougé
-      # entre-temps, on repart de la dernière version de main et on recommence :
-      # un simple rebase entrerait en conflit sur « ## Non publié » dès qu'un
-      # nouveau commit y a ajouté une puce, qui reste d'ailleurs en attente.
+      # Range les notes publiées sous « ## vX.Y.Z — DATE » et pousse sur main.
+      # Si main a bougé entre-temps, on repart de main et on recommence (un
+      # rebase entrerait en conflit sur « ## Non publié »).
       - name: Archiver le changelog sur main
-        if: github.ref == 'refs/heads/main'
+        if: steps.version.outputs.publish == 'true'
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |

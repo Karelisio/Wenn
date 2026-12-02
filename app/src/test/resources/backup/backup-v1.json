@@ -1,0 +1,174 @@
+{
+  "app": "wenn",
+  "version": 1,
+  "exportedAt": "2026-05-10T19:42:07.318Z",
+  "coupleName": "Mon cycle",
+  "cycleDays": [
+    {
+      "date": "2026-03-02",
+      "flow": "moyen",
+      "vaginal_pain": "moyen",
+      "symptoms": [
+        "crampes",
+        "fatigue"
+      ],
+      "mood": "😖",
+      "note": "Journée difficile, bouillotte 🔥"
+    },
+    {
+      "date": "2026-03-03",
+      "flow": "abondant",
+      "vaginal_pain": "abondant",
+      "symptoms": [
+        "crampes",
+        "dos_douloureux",
+        "sciatique"
+      ],
+      "mood": "😢",
+      "note": null
+    },
+    {
+      "date": "2026-03-04",
+      "flow": "moyen",
+      "vaginal_pain": null,
+      "symptoms": [
+        "fatigue"
+      ],
+      "mood": "😐",
+      "note": null
+    },
+    {
+      "date": "2026-03-05",
+      "flow": "leger",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": null,
+      "note": null
+    },
+    {
+      "date": "2026-03-15",
+      "flow": "spotting",
+      "vaginal_pain": null,
+      "symptoms": [
+        "secretions"
+      ],
+      "mood": "stressée",
+      "note": null
+    },
+    {
+      "date": "2026-03-17",
+      "flow": null,
+      "vaginal_pain": null,
+      "symptoms": [
+        "rapport_sexuel"
+      ],
+      "mood": "🥰",
+      "note": null
+    },
+    {
+      "date": "2026-03-30",
+      "flow": "leger",
+      "vaginal_pain": "leger",
+      "symptoms": [
+        "seins_sensibles",
+        "ballonnements"
+      ],
+      "mood": "😌",
+      "note": null
+    },
+    {
+      "date": "2026-03-31",
+      "flow": "abondant",
+      "vaginal_pain": "moyen",
+      "symptoms": [
+        "crampes",
+        "maux_de_tete",
+        "nausees"
+      ],
+      "mood": "😡",
+      "note": "Migraine en fin de journée"
+    },
+    {
+      "date": "2026-04-01",
+      "flow": "moyen",
+      "vaginal_pain": null,
+      "symptoms": [
+        "crampes"
+      ],
+      "mood": null,
+      "note": null
+    },
+    {
+      "date": "2026-04-02",
+      "flow": "leger",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": "😊",
+      "note": null
+    },
+    {
+      "date": "2026-04-03",
+      "flow": "leger",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": null,
+      "note": null
+    },
+    {
+      "date": "2026-04-14",
+      "flow": null,
+      "vaginal_pain": null,
+      "symptoms": [
+        "acne",
+        "autre_douleur"
+      ],
+      "mood": "sereine",
+      "note": "Douleur côté gauche (ovulation ?)"
+    },
+    {
+      "date": "2026-04-26",
+      "flow": "spotting",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": null,
+      "note": null
+    },
+    {
+      "date": "2026-04-27",
+      "flow": "moyen",
+      "vaginal_pain": "leger",
+      "symptoms": [
+        "crampes",
+        "fatigue"
+      ],
+      "mood": "🥱",
+      "note": null
+    },
+    {
+      "date": "2026-04-28",
+      "flow": "abondant",
+      "vaginal_pain": null,
+      "symptoms": [
+        "crampes"
+      ],
+      "mood": null,
+      "note": null
+    },
+    {
+      "date": "2026-04-29",
+      "flow": "moyen",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": null,
+      "note": null
+    },
+    {
+      "date": "2026-04-30",
+      "flow": "leger",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": null,
+      "note": "  "
+    }
+  ]
+}
