@@ -5,6 +5,16 @@ Historique des changements de Wenn, visibles directement dans l'app (Réglages
 
 ## Non publié
 
+- Nouveau serveur pour le mode Duo, plus rapide et plus discret : plus de
+  connexion par e-mail. Chaque téléphone se lie à l'espace avec un code à 6
+  chiffres (Réglages → Couple lié). Après cette mise à jour, entre une fois le
+  code de récupération qu'on t'a donné : tout ton historique est conservé.
+- Les modifications arrivent sur l'autre téléphone presque instantanément, et
+  restent utilisables hors connexion (envoyées dès le retour du réseau).
+- Nouveau : « Lier à Orbit » (Réglages, titulaire) pour qu'Orbit affiche le
+  résumé de ton cycle (phase, jour du cycle, prochaines règles), sans jamais
+  voir le détail de tes saisies.
+
 ## v1.0.20 — 2026-09-30
 
 - Correctif : au-delà de 1000 jours enregistrés, les plus récents ne se

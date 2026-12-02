@@ -6,7 +6,6 @@ import { useCycleData } from "../context/CycleDataContext";
 import { useMode } from "../context/ModeContext";
 import { useThemeMode } from "../context/ThemeModeContext";
 import { useUiScale, UI_SCALE_OPTIONS } from "../context/UiScaleContext";
-import { isNetworkError, supabase } from "../lib/supabase";
 import { applyThemeFromImageUrl } from "../lib/materialYou";
 import { resizeImageToDataUrl } from "../lib/localStore";
 import { exportBackupFile, parseBackupFile } from "../lib/backup";
@@ -485,8 +484,18 @@ function CrashCard() {
 }
 
 function DuoSettings() {
-  const { user, profile, signOut, refreshProfile } = useAuth();
-  const { couple, role, otherPartyEmail, leaveCouple, renameCouple } = useCouple();
+  const { user, signOut, theme, setTheme } = useAuth();
+  const {
+    couple,
+    role,
+    hasPartner,
+    orbitLinked,
+    notificationsDaysBefore,
+    leaveCouple,
+    renameCouple,
+    setNotificationsDaysBefore,
+    createPairingCode,
+  } = useCouple();
   const {
     cycleDays,
     partnerNotes,
@@ -500,12 +509,13 @@ function DuoSettings() {
   } = useCycleData();
   const { isDark } = useThemeMode();
   const [uploading, setUploading] = useState(false);
-  const [inviteCopyStatus, setInviteCopyStatus] = useState<"copied" | "failed" | null>(null);
+  const [pairing, setPairing] = useState<{ code: string; forMe: boolean } | null>(null);
+  const [pairingStatus, setPairingStatus] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [nameInput, setNameInput] = useState(couple?.name ?? "");
   const [renaming, setRenaming] = useState(false);
   const [renameStatus, setRenameStatus] = useState<string | null>(null);
-  const [daysBefore, setDaysBefore] = useState(profile?.notifications_days_before ?? 2);
+  const [daysBefore, setDaysBefore] = useState(notificationsDaysBefore ?? 2);
   const [notifStatus, setNotifStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -514,7 +524,7 @@ function DuoSettings() {
 
   // Le profil arrive souvent après l'ouverture de Réglages : le délai affiché
   // restait alors sur « 2 jours avant », et « Activer les rappels » l'écrasait.
-  const savedDaysBefore = profile?.notifications_days_before;
+  const savedDaysBefore = notificationsDaysBefore;
   useEffect(() => {
     if (savedDaysBefore != null) setDaysBefore(savedDaysBefore);
   }, [savedDaysBefore]);
@@ -534,29 +544,17 @@ function DuoSettings() {
     [cycleDays, averageCycleLength, averagePeriodLength]
   );
 
+  // Thème à partir d'une image (iOS / web) : gardé sur cet appareil seulement.
   async function handleImagePick(file: File) {
-    if (!user) return;
     setUploading(true);
     // finally : une image illisible (applyThemeFromImageUrl lève) laissait sinon le
     // bouton bloqué sur « Chargement... ».
     try {
-      const path = `${user.id}/${Date.now()}-${file.name}`;
-      const { error: uploadError } = await supabase.storage.from("theme-images").upload(path, file, {
-        upsert: true,
-      });
-
-      if (!uploadError) {
-        const { data } = supabase.storage.from("theme-images").getPublicUrl(path);
-        const publicUrl = data.publicUrl;
-        const seedHex = await applyThemeFromImageUrl(publicUrl, isDark);
-        await supabase
-          .from("profiles")
-          .update({ theme_image_url: publicUrl, theme_seed_color: seedHex })
-          .eq("id", user.id);
-        await refreshProfile();
-      }
+      const dataUrl = await resizeImageToDataUrl(file);
+      const seedHex = await applyThemeFromImageUrl(dataUrl, isDark);
+      setTheme({ theme_image_url: dataUrl, theme_seed_color: seedHex });
     } catch {
-      // image illisible, réseau... : le thème actuel est simplement gardé
+      // image illisible : le thème actuel est simplement gardé
     } finally {
       setUploading(false);
     }
@@ -571,10 +569,10 @@ function DuoSettings() {
       onProgress,
     });
 
-  // Côté titulaire, leave_couple() supprime l'espace EN CASCADE : l'historique Wenn,
-  // mais aussi toutes les données Orbit du couple (même projet Supabase, même
-  // espace). D'où l'avertissement complet, l'export proposé avant, et la
-  // confirmation à taper (un simple "OK" se valide trop facilement par erreur).
+  // Côté titulaire, quitter supprime tout l'espace Wenn sur le serveur (historique,
+  // mots doux, appareils liés, lien Orbit). D'où l'avertissement, l'export proposé
+  // avant, et la confirmation à taper (un simple "OK" se valide trop facilement).
+  // Les données d'Orbit (autre serveur) ne sont pas touchées.
   async function confirmOwnerDeletion(): Promise<boolean> {
     if (cycleDays.length > 0 && window.confirm("Exporter une sauvegarde avant de supprimer ?")) {
       try {
@@ -591,7 +589,7 @@ function DuoSettings() {
   async function handleLeaveCouple() {
     const warning =
       role === "owner"
-        ? "Supprimer cet espace effacera définitivement tout l'historique Wenn (règles, symptômes, notes) ET toutes les données Orbit (événements, tâches, budget, journal), qui utilise le même espace partagé. Le lien avec ton/ta partenaire sera aussi rompu. Continuer ?"
+        ? "Supprimer cet espace effacera définitivement tout l'historique Wenn (règles, symptômes, notes, mots doux). Le lien avec ton/ta partenaire et avec Orbit sera rompu (les données d'Orbit, elles, ne sont pas touchées). Continuer ?"
         : "Tu vas te délier de cet espace (tu pourras en rejoindre un autre ou en créer un). Les données de la titulaire ne sont pas affectées. Continuer ?";
     if (!window.confirm(warning)) return;
     if (role === "owner" && !(await confirmOwnerDeletion())) return;
@@ -601,30 +599,30 @@ function DuoSettings() {
     if (error) window.alert(error);
   }
 
-  async function copyInviteCode() {
-    if (!couple) return;
+  async function handlePairingCode(forMe: boolean) {
+    setPairingStatus(null);
+    const { code, error } = await createPairingCode(forMe);
+    if (error || !code) {
+      setPairingStatus(error ?? "Impossible de générer un code");
+      return;
+    }
+    setPairing({ code, forMe });
+  }
+
+  async function copyPairingCode() {
+    if (!pairing) return;
     // Copie refusée : le code reste lisible juste à côté, on le dit au lieu de
     // laisser croire qu'il a été copié.
-    setInviteCopyStatus((await copyToClipboard(couple.invite_code)) ? "copied" : "failed");
-    setTimeout(() => setInviteCopyStatus(null), 2000);
+    setPairingStatus((await copyToClipboard(pairing.code)) ? "Copié !" : "Copie impossible");
+    setTimeout(() => setPairingStatus(null), 2000);
   }
 
   async function handleSaveNotifications() {
-    if (!user) return false;
-    const { error, status } = await supabase
-      .from("profiles")
-      .update({ notifications_days_before: daysBefore })
-      .eq("id", user.id);
+    const { error } = await setNotificationsDaysBefore(daysBefore);
     if (error) {
-      setNotifStatus(
-        isNetworkError(error, status)
-          ? "Pas de connexion internet : réessaie une fois en ligne."
-          : `Impossible d'enregistrer le délai : ${error.message}`
-      );
+      setNotifStatus(`Impossible d'enregistrer le délai : ${error}`);
       return false;
     }
-    await refreshProfile();
-
     const { enabled, message } = await enablePeriodReminder(prediction.nextPeriodStart, daysBefore);
     setNotifStatus(message);
     return enabled;
@@ -634,7 +632,7 @@ function DuoSettings() {
     <div className="screen">
       <header style={{ marginBottom: 16 }}>
         <h1 style={{ margin: "0 0 2px" }}>Réglages</h1>
-        <p style={{ margin: 0, color: "var(--md-sys-color-on-surface-variant)" }}>{user?.email}</p>
+        <p style={{ margin: 0, color: "var(--md-sys-color-on-surface-variant)" }}>{couple?.name}</p>
       </header>
 
       {(offline || !!pendingSyncCount) && (
@@ -658,7 +656,7 @@ function DuoSettings() {
         </div>
       )}
 
-      <AppearanceCard imageUrl={profile?.theme_image_url} onPickImage={handleImagePick} uploading={uploading} />
+      <AppearanceCard imageUrl={theme.theme_image_url} onPickImage={handleImagePick} uploading={uploading} />
 
       <ThemeModeCard />
 
@@ -690,6 +688,8 @@ function DuoSettings() {
 
       <UpdateCard />
 
+      {role === "owner" && <OrbitLinkCard linked={orbitLinked} />}
+
       <div className="card" style={{ marginBottom: 16 }}>
         <h3 className="section-title">Couple lié</h3>
 
@@ -718,7 +718,7 @@ function DuoSettings() {
           {renameStatus && ` · ${renameStatus}`}
         </p>
 
-        {(role === "partner" || (role === "owner" && couple?.partner_id)) && (
+        {hasPartner && (
           <div
             style={{
               display: "flex",
@@ -733,29 +733,41 @@ function DuoSettings() {
               marginBottom: 12,
             }}
           >
-            🔗 Connecté·e avec {otherPartyEmail ?? (role === "partner" ? "la titulaire" : "ton/ta partenaire")}
+            🔗 Connecté·e avec {role === "partner" ? "la titulaire" : "ton/ta partenaire"}
             {" — synchronisation active"}
           </div>
         )}
 
-        {role === "owner" && !couple?.partner_id && (
+        {pairing ? (
           <>
             <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>
-              Partage ce code pour lier ton/ta partenaire :
+              {pairing.forMe
+                ? "Sur ton autre appareil : Wenn → Duo → « J'ai un code ». Valable 10 minutes, une seule fois :"
+                : "Sur le téléphone de ton/ta partenaire : Wenn → Duo → « J'ai un code ». Valable 10 minutes, une seule fois :"}
             </p>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <code className="chip" style={{ fontSize: 16, letterSpacing: 2 }}>
-                {couple?.invite_code}
+              <code className="chip" style={{ fontSize: 18, letterSpacing: 4 }}>
+                {pairing.code}
               </code>
-              <button className="btn btn-text" onClick={copyInviteCode}>
-                {inviteCopyStatus === "copied"
-                  ? "Copié !"
-                  : inviteCopyStatus === "failed"
-                    ? "Copie impossible"
-                    : "Copier"}
+              <button className="btn btn-text" onClick={copyPairingCode}>
+                Copier
               </button>
             </div>
           </>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
+            {role === "owner" && !hasPartner && (
+              <button className="btn btn-secondary" onClick={() => void handlePairingCode(false)}>
+                Lier mon/ma partenaire
+              </button>
+            )}
+            <button className="btn btn-text" onClick={() => void handlePairingCode(true)}>
+              Ajouter un autre de mes appareils
+            </button>
+          </div>
+        )}
+        {pairingStatus && (
+          <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)", marginBottom: 0 }}>{pairingStatus}</p>
         )}
         <button className="btn btn-text" onClick={handleLeaveCouple} disabled={leaving} style={{ marginTop: 12, color: "var(--md-sys-color-error)" }}>
           {leaving ? "..." : role === "owner" ? "Supprimer cet espace / changer de rôle" : "Quitter cet espace / changer de rôle"}
@@ -764,10 +776,81 @@ function DuoSettings() {
 
       <div style={{ display: "flex", gap: 8 }}>
         <button className="btn btn-text" onClick={signOut}>
-          Se déconnecter
+          Délier cet appareil
         </button>
         <ModeSwitcher label="Passer en mode solo" />
       </div>
+    </div>
+  );
+}
+
+/**
+ * « Lier à Orbit » : jeton en lecture seule, limité au résumé du cycle (phase,
+ * jour du cycle, prochaines règles estimées), à coller dans l'appli Orbit. Seul
+ * son empreinte est gardée par le serveur : il n'est affiché qu'une fois.
+ */
+function OrbitLinkCard({ linked }: { linked: boolean }) {
+  const { linkOrbit, unlinkOrbit } = useCouple();
+  const [token, setToken] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function handleLink() {
+    if (linked && !window.confirm("Générer un nouveau jeton ? L'ancien ne marchera plus : il faudra recoller le nouveau dans Orbit.")) {
+      return;
+    }
+    setBusy(true);
+    setStatus(null);
+    const result = await linkOrbit();
+    setBusy(false);
+    if (result.error || !result.token) setStatus(result.error ?? "Impossible de générer le jeton");
+    else setToken(result.token);
+  }
+
+  async function handleUnlink() {
+    if (!window.confirm("Délier Orbit ? Son widget n'affichera plus ton cycle.")) return;
+    setBusy(true);
+    const { error } = await unlinkOrbit();
+    setBusy(false);
+    setToken(null);
+    setStatus(error ?? "Orbit délié");
+  }
+
+  async function copyToken() {
+    if (!token) return;
+    setStatus((await copyToClipboard(token)) ? "Copié !" : "Copie impossible : sélectionne le jeton à la main.");
+  }
+
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <h3 className="section-title">Lier à Orbit</h3>
+      <p style={{ marginTop: 0, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>
+        Orbit pourra afficher le résumé de ton cycle (phase, jour du cycle, prochaines règles estimées), en lecture
+        seule — jamais le détail de tes saisies.
+        {linked && !token && " Orbit est actuellement lié."}
+      </p>
+      {token && (
+        <>
+          <p style={{ fontSize: 13 }}>Colle ce jeton dans Orbit. Il ne sera plus affiché ensuite :</p>
+          <code className="chip" style={{ display: "block", wordBreak: "break-all", userSelect: "all", fontSize: 12, marginBottom: 8 }}>
+            {token}
+          </code>
+          <button className="btn btn-text" onClick={copyToken}>
+            Copier
+          </button>
+        </>
+      )}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button className="btn btn-secondary" onClick={handleLink} disabled={busy}>
+          {busy ? "..." : linked ? "Nouveau jeton" : "Lier à Orbit"}
+        </button>
+        {linked && (
+          <button className="btn btn-text" onClick={handleUnlink} disabled={busy} style={{ color: "var(--md-sys-color-error)" }}>
+            Délier
+          </button>
+        )}
+      </div>
+      {status && <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)", marginBottom: 0 }}>{status}</p>}
     </div>
   );
 }

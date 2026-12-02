@@ -1,122 +1,155 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { Capacitor } from "@capacitor/core";
-import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
-import {
-  APP_LINK_ORIGIN,
-  clearLoginLinkError,
-  markLoginLinkRequested,
-  reportUnusedWebLoginLink,
-  subscribeLoginLinkError,
-} from "../lib/deepLink";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { api } from "../lib/api";
 import { clearAllDuoCaches } from "../lib/backup";
 import { clearAllPendingMutations, countAllPendingMutations } from "../lib/offlineQueue";
+import { removeLocalKeysWithPrefix } from "../lib/localStore";
 import { clearWidgets } from "../lib/widgetSync";
-import type { Profile } from "../types";
+
+/**
+ * Appareil appairé à un espace Duo (plus de compte ni d'e-mail) : jeton Bearer
+ * aléatoire délivré par le Worker, gardé dans le stockage privé de l'app.
+ */
+export interface DeviceSession {
+  token: string;
+  memberId: string;
+  householdId: string;
+  role: "owner" | "partner";
+}
+
+/** Thème choisi à partir d'une image (iOS / web), propre à cet appareil. */
+export interface DuoTheme {
+  theme_image_url: string | null;
+  theme_seed_color: string | null;
+}
 
 interface AuthContextValue {
-  session: Session | null;
-  user: User | null;
-  profile: Profile | null;
+  session: DeviceSession | null;
+  user: { id: string } | null;
   loading: boolean;
-  /** Échec du dernier lien de connexion reçu (affiché sur l'écran de connexion). */
-  loginLinkError: string | null;
-  signInWithMagicLink: (email: string) => Promise<{ error: string | null }>;
+  /** Pourquoi l'appareil a été délié (affiché sur l'écran d'appairage). */
+  unlinkedMessage: string | null;
+  createSpace: (name: string) => Promise<{ error: string | null }>;
+  joinWithCode: (code: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
-  refreshProfile: () => Promise<void>;
+  /** Oublie l'appareil localement (jeton refusé par le serveur, espace quitté). */
+  forgetDevice: (message: string | null) => void;
+  theme: DuoTheme;
+  setTheme: (theme: DuoTheme) => void;
 }
+
+const SESSION_KEY = "wenn-device-session";
+const THEME_KEY = "wenn-duo-theme";
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loginLinkError, setLoginLinkError] = useState<string | null>(null);
-
-  useEffect(() => subscribeLoginLinkError(setLoginLinkError), []);
-
-  async function loadProfile(userId: string) {
-    const { data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
-    setProfile(data as Profile | null);
+function readJson<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
   }
+}
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      if (data.session?.user) loadProfile(data.session.user.id);
-      setLoading(false);
-      reportUnusedWebLoginLink(!!data.session);
-    });
+function readSession(): DeviceSession | null {
+  const s = readJson<Partial<DeviceSession>>(SESSION_KEY);
+  return s && typeof s.token === "string" && typeof s.memberId === "string" && typeof s.householdId === "string"
+    ? { token: s.token, memberId: s.memberId, householdId: s.householdId, role: s.role === "owner" ? "owner" : "partner" }
+    : null;
+}
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      if (newSession?.user) {
-        clearLoginLinkError();
-        loadProfile(newSession.user.id);
-      } else {
-        setProfile(null);
-      }
-    });
+function writeJson(key: string, value: unknown) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // stockage indisponible : la session ne survivra pas au redémarrage
+  }
+}
 
-    return () => sub.subscription.unsubscribe();
+// Restes de l'ancienne connexion Supabase (jeton de session « sb-... »).
+removeLocalKeysWithPrefix("sb-");
+
+/** Tout ce que l'espace partagé a laissé sur le téléphone. */
+function wipeLocalSpace() {
+  clearAllDuoCaches();
+  clearAllPendingMutations();
+  clearWidgets();
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<DeviceSession | null>(readSession);
+  const [unlinkedMessage, setUnlinkedMessage] = useState<string | null>(null);
+  const [theme, setThemeState] = useState<DuoTheme>(
+    () => readJson<DuoTheme>(THEME_KEY) ?? { theme_image_url: null, theme_seed_color: null }
+  );
+
+  const saveSession = useCallback((next: DeviceSession | null) => {
+    writeJson(SESSION_KEY, next);
+    setSession(next);
   }, []);
 
-  async function signInWithMagicLink(email: string) {
-    clearLoginLinkError();
-    // Trace de la demande faite sur cet appareil (voir deepLink.ts). Le secret PKCE,
-    // lui, est gardé par supabase-js : le lien ne marchera que sur cet appareil.
-    markLoginLinkRequested();
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        // Dans l'app, window.location.origin vaut https://localhost : le lien ne
-        // marchait que grâce au repli de Supabase sur l'URL du site. On vise
-        // explicitement le domaine des App Links, qui rouvre l'app.
-        emailRedirectTo: Capacitor.isNativePlatform() ? APP_LINK_ORIGIN : window.location.origin,
-      },
-    });
-    return { error: error?.message ?? null };
+  async function pair(path: string, body: unknown) {
+    const { data, error } = await api<{ token: string; member_id: string; household_id: string; role: "owner" | "partner" }>(
+      "POST",
+      path,
+      { body }
+    );
+    if (error || !data) return { error: error ?? "Réponse vide du serveur" };
+    setUnlinkedMessage(null);
+    saveSession({ token: data.token, memberId: data.member_id, householdId: data.household_id, role: data.role });
+    return { error: null };
   }
+
+  const createSpace = (name: string) => pair("/pair/create", { name: name.trim() || "Notre cycle" });
+  const joinWithCode = (code: string) => pair("/pair/join", { code: code.replace(/\s/g, "") });
+
+  const forgetDevice = useCallback(
+    (message: string | null) => {
+      wipeLocalSpace();
+      saveSession(null);
+      setUnlinkedMessage(message);
+    },
+    [saveSession]
+  );
 
   async function signOut() {
     // Écritures faites hors ligne pas encore envoyées : elles sont effacées avec le
-    // reste ci-dessous, donc perdues. On prévient avant.
+    // reste, donc perdues. On prévient avant.
     const pending = countAllPendingMutations();
     if (
       pending > 0 &&
       !window.confirm(
         pending > 1
-          ? `${pending} modifications pas encore envoyées seront perdues. Te déconnecter quand même ?`
-          : "1 modification pas encore envoyée sera perdue. Te déconnecter quand même ?"
+          ? `${pending} modifications pas encore envoyées seront perdues. Délier cet appareil quand même ?`
+          : "1 modification pas encore envoyée sera perdue. Délier cet appareil quand même ?"
       )
     ) {
       return;
     }
-    await supabase.auth.signOut();
-    // Rien de l'espace partagé ne reste sur le téléphone après la déconnexion : ni la
-    // copie locale (tout l'historique et les mots doux), ni la file d'attente, ni les
-    // dates affichées par les widgets.
-    clearAllDuoCaches();
-    clearAllPendingMutations();
-    clearWidgets();
+    // Hors ligne, le jeton reste valable côté serveur mais n'existe plus nulle part.
+    if (session) await api("DELETE", "/device", { token: session.token });
+    forgetDevice(null);
   }
 
-  async function refreshProfile() {
-    if (session?.user) await loadProfile(session.user.id);
+  function setTheme(next: DuoTheme) {
+    writeJson(THEME_KEY, next);
+    setThemeState(next);
   }
 
   return (
     <AuthContext.Provider
       value={{
         session,
-        user: session?.user ?? null,
-        profile,
-        loading,
-        loginLinkError,
-        signInWithMagicLink,
+        user: session ? { id: session.memberId } : null,
+        loading: false,
+        unlinkedMessage,
+        createSpace,
+        joinWithCode,
         signOut,
-        refreshProfile,
+        forgetDevice,
+        theme,
+        setTheme,
       }}
     >
       {children}

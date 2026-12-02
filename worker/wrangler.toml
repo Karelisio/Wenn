@@ -1,0 +1,14 @@
+name = "wenn-api"
+main = "src/index.ts"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wenn-db"
+# Id de la base D1 (pas un secret).
+database_id = "64da3dc9-0498-458e-866f-824a7779f47b"
+migrations_dir = "migrations"
+
+# Secret (jamais dans le repo), posé par la CI depuis le secret GitHub
+# FCM_SERVICE_ACCOUNT (worker-deploy.yml), ou : npx wrangler secret put FCM_SERVICE_ACCOUNT
+# (contenu JSON du compte de service Firebase, le même que pour Mago).

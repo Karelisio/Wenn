@@ -7,7 +7,6 @@ import { ModeProvider } from "./context/ModeContext";
 import { ThemeModeProvider } from "./context/ThemeModeContext";
 import { UiScaleProvider } from "./context/UiScaleContext";
 import { applyThemeFromSeedColor, DEFAULT_SEED_COLOR } from "./lib/materialYou";
-import { initDeepLinks } from "./lib/deepLink";
 // Polices embarquées dans l'app (mêmes familles et graisses que l'ancien lien
 // Google Fonts) : plus de téléchargement bloquant au démarrage sur un réseau
 // lent, et plus de repli sur la police système hors connexion.
@@ -27,13 +26,6 @@ try {
 } catch (err) {
   // eslint-disable-next-line no-console
   console.error("applyThemeFromSeedColor a échoué :", err);
-}
-
-try {
-  initDeepLinks();
-} catch (err) {
-  // eslint-disable-next-line no-console
-  console.error("initDeepLinks a échoué :", err);
 }
 
 // Pas de StatusBar.hide() ici (même correctif que dans Orbit) : Android

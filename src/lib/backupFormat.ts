@@ -88,7 +88,7 @@ export function backupFileName(now: Date = new Date()): string {
   return `wenn-sauvegarde-${localDateString(now)}.json`;
 }
 
-// Mêmes valeurs que les contraintes « check » de cycle_days (supabase/schema.sql).
+// Mêmes valeurs que les contraintes « check » de cycle_days (worker/migrations/0001_init.sql).
 const FLOW_VALUES: readonly FlowIntensity[] = ["spotting", "leger", "moyen", "abondant"];
 const PAIN_VALUES: readonly FlowIntensity[] = ["leger", "moyen", "abondant"];
 

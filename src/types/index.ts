@@ -58,26 +58,15 @@ export const VAGINAL_PAIN_EMOJI = "🔥";
 export const MOOD_OPTIONS = ["😊", "😌", "😐", "😢", "😡", "🥱", "🥰", "😖"] as const;
 export type Mood = (typeof MOOD_OPTIONS)[number];
 
-export interface Profile {
-  id: string;
-  email: string | null;
-  display_name: string | null;
-  theme_image_url: string | null;
-  theme_seed_color: string | null;
-  notifications_days_before: number;
-  created_at: string;
-  updated_at: string;
-}
-
+/** Espace Duo (ancien « couple » Supabase), tel que renvoyé par le Worker. */
 export interface Couple {
   id: string;
-  owner_id: string;
-  partner_id: string | null;
-  invite_code: string;
   name: string;
   average_cycle_length: number;
   average_period_length: number;
   created_at: string;
+  /** Un·e partenaire est lié·e à l'espace. */
+  has_partner?: boolean;
 }
 
 export interface CycleDay {
@@ -92,6 +81,7 @@ export interface CycleDay {
   updated_by: string | null;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
 }
 
 export interface PartnerNote {
@@ -101,6 +91,8 @@ export interface PartnerNote {
   author_id: string;
   message: string;
   created_at: string;
+  updated_at?: string;
+  deleted_at?: string | null;
 }
 
 export interface CyclePrediction {

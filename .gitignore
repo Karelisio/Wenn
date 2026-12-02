@@ -45,3 +45,6 @@ ios/App/App.xcodeproj/project.xcworkspace/xcuserdata
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Wrangler (état local du Worker)
+worker/.wrangler/

@@ -40,20 +40,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Sans ces secrets, le build « réussissait » quand même : APK non signé (qui
-      # ne s'installe pas) ou app sans Supabase (écran blanc). On s'arrête net.
+      # Sans ces secrets, le build « réussissait » quand même avec un APK non signé
+      # (qui ne s'installe pas). On s'arrête net.
       - name: Vérifier les secrets
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           missing=""
-          for name in VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY ANDROID_KEYSTORE_BASE64 \
-                      ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [ -z "${!name}" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
@@ -61,8 +58,9 @@ jobs:
             exit 1
           fi
 
-      # Version à publier : tag poussé à la main, sinon le prochain patch après le
-      # dernier tag vX.Y.Z. Rien n'est créé ni poussé ici : le tag naît avec la
+      # Version à publier : tag poussé à la main ; sinon le fichier VERSION s'il
+      # annonce une version plus récente que le dernier tag vX.Y.Z (bump mineur ou
+      # majeur) ; sinon le prochain patch après ce dernier tag. Rien n'est créé ni poussé ici : le tag naît avec la
       # Release, une fois l'APK signé construit (un build raté ne laisse plus de
       # tag orphelin, ni de notes archivées que personne ne verra).
       - name: Déterminer la version
@@ -72,7 +70,11 @@ jobs:
             TAG="$GITHUB_REF_NAME"
           else
             LATEST=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
-            if [ -z "$LATEST" ]; then
+            FILE_VERSION=$(tr -d '[:space:]' < VERSION 2>/dev/null || true)
+            if [ -n "$FILE_VERSION" ] && [ "v$FILE_VERSION" != "$LATEST" ] && \
+               [ "$(printf '%s\n%s\n' "v$FILE_VERSION" "$LATEST" | sort -V | tail -n1)" = "v$FILE_VERSION" ]; then
+              TAG="v$FILE_VERSION"
+            elif [ -z "$LATEST" ]; then
               TAG="v1.0.0"
             else
               IFS='.' read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
@@ -124,10 +126,22 @@ jobs:
       - name: Types et tests (npm run check)
         run: npm run check
 
-      - name: Build React frontend
+      # Firebase (push FCM de synchro) : google-services.json est gitignored,
+      # décodé depuis le secret GOOGLE_SERVICES_JSON (base64). Sans lui, l'app
+      # marche quand même (synchro à l'ouverture), sans push.
+      - name: Configurer Firebase (google-services.json)
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json
+            echo "VITE_FCM_ENABLED=1" >> "$GITHUB_ENV"
+            echo "google-services.json écrit."
+          else
+            echo "::warning::Secret GOOGLE_SERVICES_JSON absent : pas de push FCM."
+          fi
+
+      - name: Build React frontend
         run: npm run build
 
       - name: Sync Capacitor (Android)

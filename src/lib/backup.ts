@@ -67,24 +67,26 @@ interface DuoCache {
   couple: Couple;
   cycleDays: CycleDay[];
   partnerNotes: PartnerNote[];
+  /** Curseur de sync du Worker (absent : copie d'avant la migration, tout est relu). */
+  cursor?: number;
 }
 
 /**
  * Copie locale silencieuse des données duo (couple + jours + notes), tenue à jour à
- * chaque changement reçu de Supabase. Sert de repli en l'absence de réseau : l'app
+ * chaque synchronisation avec le serveur. Sert de repli en l'absence de réseau : l'app
  * peut se lancer et être lue hors ligne, les écritures sont rejouées au retour de
  * la connexion (voir offlineQueue.ts). Clé par utilisateur pour rester disponible
  * même avant d'avoir pu recharger l'espace couple depuis le réseau.
  */
 export function saveDuoCache(
   userId: string,
-  data: { couple: Couple; cycleDays: CycleDay[]; partnerNotes: PartnerNote[] }
+  data: { couple: Couple; cycleDays: CycleDay[]; partnerNotes: PartnerNote[]; cursor?: number }
 ): void {
   try {
     const payload: DuoCache = { savedAt: new Date().toISOString(), ...data };
     localStorage.setItem(`${DUO_CACHE_PREFIX}${userId}`, JSON.stringify(payload));
   } catch {
-    // stockage indisponible : tant pis pour la copie locale, la source de vérité reste Supabase
+    // stockage indisponible : tant pis pour la copie locale, la source de vérité reste le serveur
   }
 }
 

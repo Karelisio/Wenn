@@ -13,6 +13,7 @@ import {
 } from "../src/lib/backupFormat.ts";
 import type { CycleDay, FlowIntensity, PartnerNote } from "../src/types/index.ts";
 import { archiveChangelog, DEFAULT_NOTE, releaseNotes } from "./release-changelog.mjs";
+import { predictCycle } from "../worker/src/cycle.ts";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -314,6 +315,27 @@ check("main a bougé pendant le build : ni puce déjà publiée répétée, ni p
     archiveChangelog(latestMain, "v1.0.21", "2026-10-02", notes),
     "# Changelog\n\nIntro.\n\n## Non publié\n\n- c\n\n## v1.0.21 — 2026-10-02\n\n- b\n\n## v1.0.20 — 2026-10-01\n\n- a\n\n## v1.0.19 — 2026-09-30\n\n- ancienne\n"
   );
+});
+
+console.log("\nrésumé Orbit (Worker)");
+check("le Worker prédit exactement comme l'app", () => {
+  const cases: CycleDay[][] = [
+    [],
+    regular,
+    [...regular, day("2026-07-10", "spotting")],
+    periods(["2026-03-01", "2026-03-29", "2026-05-13", "2026-06-10"]),
+    periods(["2026-01-03", "2026-01-30", "2026-02-28", "2026-03-27", "2026-04-26", "2026-05-22", "2026-06-21", "2026-07-18"], 6),
+    [day("2026-07-01", "leger"), day("2026-07-03", "abondant"), day("2026-07-30", "moyen")],
+  ];
+  for (const days of cases) {
+    for (const [cycle, period] of [[28, 5], [31, 3]]) {
+      const app = computeCyclePrediction(days, cycle, period);
+      const worker = predictCycle(days, cycle, period);
+      for (const key of Object.keys(worker) as (keyof typeof worker)[]) {
+        assert.deepEqual(worker[key], app[key], `${key} différent`);
+      }
+    }
+  }
 });
 
 console.log(`\n${passed} vérifications OK\n`);

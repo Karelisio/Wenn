@@ -9,7 +9,6 @@ import { applyThemeFromImageUrl, applyThemeFromSeedColor, DEFAULT_SEED_COLOR } f
 import { getWallpaperSeedColor } from "./lib/wallpaperColor";
 import ModeSelect from "./pages/ModeSelect";
 import Login from "./pages/Login";
-import Onboarding from "./pages/Onboarding";
 import Calendar from "./pages/Calendar";
 import Trends from "./pages/Trends";
 import Settings from "./pages/Settings";
@@ -57,12 +56,12 @@ function DuoGate() {
       </div>
     );
   }
-  if (!couple) return <Onboarding />;
+  if (!couple) return <div className="center-screen">Chargement...</div>;
   return <AppShell />;
 }
 
 function DuoApp() {
-  const { session, loading, profile } = useAuth();
+  const { session, loading, theme } = useAuth();
   const { isDark } = useThemeMode();
 
   useEffect(() => {
@@ -78,13 +77,13 @@ function DuoApp() {
         return;
       }
 
-      // Sinon (iOS, navigateur), on retombe sur l'image de thème partagée.
-      if (profile?.theme_image_url) {
-        applyThemeFromImageUrl(profile.theme_image_url, isDark).catch(() =>
+      // Sinon (iOS, navigateur), on retombe sur l'image de thème choisie sur cet appareil.
+      if (theme.theme_image_url) {
+        applyThemeFromImageUrl(theme.theme_image_url, isDark).catch(() =>
           applyThemeFromSeedColor(DEFAULT_SEED_COLOR, isDark)
         );
-      } else if (profile?.theme_seed_color) {
-        applyThemeFromSeedColor(profile.theme_seed_color, isDark);
+      } else if (theme.theme_seed_color) {
+        applyThemeFromSeedColor(theme.theme_seed_color, isDark);
       }
     }
 
@@ -92,13 +91,13 @@ function DuoApp() {
     return () => {
       cancelled = true;
     };
-  }, [profile?.theme_image_url, profile?.theme_seed_color, isDark]);
+  }, [theme.theme_image_url, theme.theme_seed_color, isDark]);
 
   if (loading) return <div className="center-screen">Chargement...</div>;
   if (!session) return <Login />;
 
   return (
-    <CoupleProvider>
+    <CoupleProvider key={session.memberId}>
       <DuoGate />
     </CoupleProvider>
   );
