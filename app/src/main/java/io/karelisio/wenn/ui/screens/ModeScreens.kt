@@ -1,6 +1,5 @@
 package io.karelisio.wenn.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -126,40 +125,6 @@ private fun ModeButton(@StringRes title: Int, @StringRes description: Int, prima
                 color = Color.Unspecified,
                 modifier = Modifier.padding(top = 2.dp),
             )
-        }
-    }
-}
-
-/** Mode Duo en attendant l'appairage (jalon 3) : retour au choix du mode. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun DuoPairingScreen(onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .safeDrawingPadding()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        ) {
-            Box(
-                Modifier
-                    .size(120.dp)
-                    .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialShapes.Flower.toShape()),
-            )
-            Text(
-                text = stringResource(R.string.pairing_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(R.string.pairing_body),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Button(onClick = onBack) { Text(stringResource(R.string.pairing_back)) }
         }
     }
 }

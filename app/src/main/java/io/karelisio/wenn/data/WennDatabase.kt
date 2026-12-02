@@ -6,6 +6,7 @@ import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Index
+import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
@@ -44,15 +45,25 @@ data class PartnerNoteEntity(
     @ColumnInfo(name = "deleted_at") val deletedAt: String?,
 )
 
-/** File des écritures pas encore envoyées au Worker (mode Duo, jalon 3). */
+/** File des écritures pas encore envoyées au Worker (mode Duo), dans l'ordre de [id]. */
 @Entity(tableName = "pending_changes", indices = [Index(value = ["space"])])
 data class PendingChangeEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val space: String,
     @ColumnInfo(name = "created_at") val createdAt: String,
     @ColumnInfo(name = "table_name") val tableName: String,
-    /** Écriture sérialisée en JSON. */
+    /** Ligne envoyée telle quelle au Worker (JSON, champs présents + updated_at). */
     val payload: String,
+)
+
+/** Espace Duo de l'appareil : dernières infos reçues (SpaceInfo en JSON) et curseur de sync. */
+@Entity(tableName = "duo_space")
+data class DuoSpaceEntity(
+    @PrimaryKey val space: String,
+    /** SpaceInfo sérialisé (réponse de /sync). */
+    val info: String,
+    /** `rev` du serveur : la prochaine sync demande ce qui a changé depuis. */
+    val cursor: Long,
 )
 
 @Dao
@@ -69,6 +80,24 @@ abstract class CycleDao {
     @Query("SELECT * FROM partner_notes WHERE space = :space AND deleted_at IS NULL ORDER BY date, created_at")
     abstract fun observePartnerNotes(space: String): Flow<List<PartnerNoteEntity>>
 
+    @Upsert
+    abstract suspend fun upsertCycleDays(days: List<CycleDayEntity>)
+
+    @Upsert
+    abstract suspend fun upsertPartnerNotes(notes: List<PartnerNoteEntity>)
+
+    @Query("DELETE FROM cycle_days WHERE space = :space AND date IN (:dates)")
+    abstract suspend fun deleteCycleDays(space: String, dates: List<String>)
+
+    @Query("DELETE FROM partner_notes WHERE space = :space AND id IN (:ids)")
+    abstract suspend fun deletePartnerNotes(space: String, ids: List<String>)
+
+    @Query("DELETE FROM cycle_days WHERE space = :space")
+    abstract suspend fun clearCycleDays(space: String)
+
+    @Query("DELETE FROM partner_notes WHERE space = :space")
+    abstract suspend fun clearPartnerNotes(space: String)
+
     /** Lecture puis écriture d'un jour, sans qu'une autre écriture s'intercale. */
     @Transaction
     open suspend fun updateCycleDay(space: String, date: String, update: (CycleDayEntity?) -> CycleDayEntity) {
@@ -76,13 +105,54 @@ abstract class CycleDao {
     }
 }
 
+/** File d'attente et état de l'espace Duo. */
+@Dao
+abstract class DuoDao {
+    @Query("SELECT * FROM pending_changes WHERE space = :space ORDER BY id")
+    abstract fun observePending(space: String): Flow<List<PendingChangeEntity>>
+
+    @Query("SELECT * FROM pending_changes WHERE space = :space ORDER BY id LIMIT :limit")
+    abstract suspend fun pendingBatch(space: String, limit: Int): List<PendingChangeEntity>
+
+    @Query("SELECT COUNT(*) FROM pending_changes WHERE space = :space")
+    abstract suspend fun pendingCount(space: String): Int
+
+    @Insert
+    abstract suspend fun insertPending(change: PendingChangeEntity)
+
+    @Query("DELETE FROM pending_changes WHERE id IN (:ids)")
+    abstract suspend fun deletePending(ids: List<Long>)
+
+    @Query("SELECT * FROM duo_space WHERE space = :space")
+    abstract fun observeSpace(space: String): Flow<DuoSpaceEntity?>
+
+    @Query("SELECT cursor FROM duo_space WHERE space = :space")
+    abstract suspend fun cursor(space: String): Long?
+
+    @Upsert
+    abstract suspend fun upsertSpace(space: DuoSpaceEntity)
+
+    @Query("DELETE FROM cycle_days WHERE space != :keep")
+    abstract suspend fun deleteCycleDaysExcept(keep: String)
+
+    @Query("DELETE FROM partner_notes WHERE space != :keep")
+    abstract suspend fun deletePartnerNotesExcept(keep: String)
+
+    @Query("DELETE FROM pending_changes")
+    abstract suspend fun deleteAllPending()
+
+    @Query("DELETE FROM duo_space")
+    abstract suspend fun deleteAllSpaces()
+}
+
 @Database(
-    entities = [CycleDayEntity::class, PartnerNoteEntity::class, PendingChangeEntity::class],
+    entities = [CycleDayEntity::class, PartnerNoteEntity::class, PendingChangeEntity::class, DuoSpaceEntity::class],
     version = 1,
     exportSchema = true,
 )
 abstract class WennDatabase : RoomDatabase() {
     abstract fun cycleDao(): CycleDao
+    abstract fun duoDao(): DuoDao
 
     companion object {
         fun create(context: Context): WennDatabase =

@@ -29,6 +29,8 @@ class SoloRepository(private val dao: CycleDao) : CycleRepository {
         dao.observeCycleDays(SPACE).map { rows -> rows.map { it.toDomain() } }
 
     override val partnerNotes: Flow<List<PartnerNote>> = flowOf(emptyList())
+    override val offline: Flow<Boolean> = flowOf(false)
+    override val pendingSyncCount: Flow<Int> = flowOf(0)
 
     override suspend fun upsertCycleDay(date: String, fields: CycleDayFields): Result<Unit> = runCatching {
         val now = isoTimestamp()

@@ -46,10 +46,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.karelisio.wenn.R
 import io.karelisio.wenn.data.CycleRepository
+import io.karelisio.wenn.domain.AppMode
 import io.karelisio.wenn.domain.CycleDay
 import io.karelisio.wenn.domain.CyclePrediction
 import io.karelisio.wenn.domain.Role
 import io.karelisio.wenn.domain.computeCyclePrediction
+import io.karelisio.wenn.ui.components.SyncBanner
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -74,6 +76,8 @@ fun CalendarScreen(repository: CycleRepository) {
     val coupleName by repository.coupleName.collectAsStateWithLifecycle("")
     val role by repository.role.collectAsStateWithLifecycle(null)
     val canEdit by repository.canEdit.collectAsStateWithLifecycle(false)
+    val offline by repository.offline.collectAsStateWithLifecycle(false)
+    val pendingCount by repository.pendingSyncCount.collectAsStateWithLifecycle(0)
     val fallbackCycle by repository.averageCycleLength.collectAsStateWithLifecycle(CycleRepository.DEFAULT_CYCLE_LENGTH)
     val fallbackPeriod by repository.averagePeriodLength.collectAsStateWithLifecycle(CycleRepository.DEFAULT_PERIOD_LENGTH)
 
@@ -102,6 +106,7 @@ fun CalendarScreen(repository: CycleRepository) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Header(coupleName = coupleName, readOnly = role == Role.PARTNER)
+        SyncBanner(offline = offline, pendingCount = pendingCount)
         SummaryCard(prediction, today)
         Card(
             shape = MaterialTheme.shapes.extraLarge,
@@ -125,7 +130,9 @@ fun CalendarScreen(repository: CycleRepository) {
             existing = daysByDate[date],
             partnerNotes = partnerNotes.filter { it.date == date },
             canEdit = canEdit,
+            canAddPartnerNote = repository.mode == AppMode.DUO && !canEdit,
             onSave = { fields -> repository.upsertCycleDay(date, fields) },
+            onAddPartnerNote = { message -> repository.addPartnerNote(date, message) },
             onDismiss = { selectedDate = null },
         )
     }

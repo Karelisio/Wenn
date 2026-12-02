@@ -22,6 +22,10 @@ interface CycleRepository {
     /** Jours non supprimés, triés par date. */
     val cycleDays: Flow<List<CycleDay>>
     val partnerNotes: Flow<List<PartnerNote>>
+    /** Duo : dernière sync sans réseau (copie locale affichée). Toujours faux en Solo. */
+    val offline: Flow<Boolean>
+    /** Duo : écritures pas encore envoyées. Toujours 0 en Solo. */
+    val pendingSyncCount: Flow<Int>
 
     /** Écrit les champs présents de [fields] (les autres sont gardés). */
     suspend fun upsertCycleDay(date: String, fields: CycleDayFields): Result<Unit>

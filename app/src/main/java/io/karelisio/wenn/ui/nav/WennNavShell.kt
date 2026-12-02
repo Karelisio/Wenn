@@ -37,7 +37,12 @@ enum class TopLevelDestination(
 }
 
 @Composable
-fun WennNavShell(repository: CycleRepository, onChangeMode: () -> Unit) {
+fun WennNavShell(
+    repository: CycleRepository,
+    onChangeMode: () -> Unit,
+    /** Duo : délier cet appareil (null en Solo). */
+    onUnlinkDevice: (suspend () -> Unit)? = null,
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -75,7 +80,9 @@ fun WennNavShell(repository: CycleRepository, onChangeMode: () -> Unit) {
         ) {
             composable(TopLevelDestination.Calendar.route) { CalendarScreen(repository) }
             composable(TopLevelDestination.Trends.route) { TrendsScreen() }
-            composable(TopLevelDestination.Settings.route) { SettingsScreen(onChangeMode) }
+            composable(TopLevelDestination.Settings.route) {
+                SettingsScreen(repository = repository, onChangeMode = onChangeMode, onUnlinkDevice = onUnlinkDevice)
+            }
         }
     }
 }

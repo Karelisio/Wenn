@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "dcbaf6164ce59528e0286d3d581eb158",
+    "identityHash": "9eb40e2d7f5eb05120f810a85d384d2b",
     "entities": [
       {
         "tableName": "cycle_days",
@@ -216,11 +216,41 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_pending_changes_space` ON `${TABLE_NAME}` (`space`)"
           }
         ]
+      },
+      {
+        "tableName": "duo_space",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`space` TEXT NOT NULL, `info` TEXT NOT NULL, `cursor` INTEGER NOT NULL, PRIMARY KEY(`space`))",
+        "fields": [
+          {
+            "fieldPath": "space",
+            "columnName": "space",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "info",
+            "columnName": "info",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cursor",
+            "columnName": "cursor",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "space"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'dcbaf6164ce59528e0286d3d581eb158')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9eb40e2d7f5eb05120f810a85d384d2b')"
     ]
   }
 }

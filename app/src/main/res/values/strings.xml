@@ -18,10 +18,46 @@
     <string name="mode_solo_description">Aucun compte requis, les données restent uniquement sur cet appareil</string>
     <string name="mode_select_hint">Tu pourras changer de mode plus tard depuis les réglages.</string>
 
-    <!-- Duo (jalon 3) -->
-    <string name="pairing_title">Appairage à venir</string>
-    <string name="pairing_body">Le mode Duo arrive bientôt dans cette nouvelle version. En attendant, tu peux revenir en arrière et choisir le mode Solo.</string>
+    <!-- Appairage Duo (Login.tsx) -->
     <string name="pairing_back">Retour</string>
+    <string name="pairing_tagline">Suivi de cycle, à deux.</string>
+    <string name="pairing_owner">Je suis la titulaire du cycle</string>
+    <string name="pairing_have_code">J\'ai un code</string>
+    <string name="pairing_create_hint">Crée ton espace, puis lie ton/ta partenaire depuis Réglages.</string>
+    <string name="pairing_name_label">Nom (ex : Nos règles)</string>
+    <string name="pairing_default_name">Nos règles</string>
+    <string name="pairing_join_hint">Code à 6 chiffres : donné par la titulaire (Réglages → Couple lié) ou par un autre de tes appareils.</string>
+    <string name="pairing_create">Créer mon espace</string>
+    <string name="pairing_join">Rejoindre</string>
+    <string name="pairing_unlinked">Cet appareil n\'est plus lié à l\'espace (supprimé, quitté ou délié depuis un autre appareil). Rejoins-le avec un nouveau code.</string>
+
+    <!-- Sync Duo -->
+    <string name="duo_offline">📴 Hors ligne — tu vois la dernière copie enregistrée sur cet appareil.</string>
+    <string name="duo_syncing">🔄 Synchronisation en cours…</string>
+    <plurals name="duo_pending">
+        <item quantity="one">%1$d modification en attente d\'envoi, elle sera synchronisée dès que le réseau revient.</item>
+        <item quantity="many">%1$d modifications en attente d\'envoi, elles seront synchronisées dès que le réseau revient.</item>
+        <item quantity="other">%1$d modifications en attente d\'envoi, elles seront synchronisées dès que le réseau revient.</item>
+    </plurals>
+    <string name="sync_channel_name">Synchronisation</string>
+    <string name="sync_channel_description">Affichée brièvement pendant une synchronisation en arrière-plan (anciennes versions d\'Android).</string>
+    <string name="sync_notification_title">Synchronisation…</string>
+
+    <!-- Erreurs -->
+    <string name="error_offline">Pas de connexion internet. Vérifie le réseau puis réessaie.</string>
+    <string name="error_http">Erreur serveur (HTTP %1$d)</string>
+    <string name="error_invalid_response">Réponse vide du serveur</string>
+    <string name="error_owner_only">Seule la titulaire peut modifier le cycle</string>
+
+    <!-- Réglages Duo -->
+    <string name="settings_unlink">Délier cet appareil</string>
+    <plurals name="settings_unlink_confirm">
+        <item quantity="one">%1$d modification pas encore envoyée sera perdue. Délier cet appareil quand même ?</item>
+        <item quantity="many">%1$d modifications pas encore envoyées seront perdues. Délier cet appareil quand même ?</item>
+        <item quantity="other">%1$d modifications pas encore envoyées seront perdues. Délier cet appareil quand même ?</item>
+    </plurals>
+    <string name="settings_unlink_confirm_button">Délier</string>
+    <string name="dialog_cancel">Annuler</string>
 
     <!-- Calendrier -->
     <string name="calendar_read_only">%1$s · lecture</string>
@@ -62,4 +98,6 @@
     <string name="sheet_save">Enregistrer</string>
     <string name="sheet_saving">Enregistrement…</string>
     <string name="sheet_save_error">Enregistrement impossible</string>
+    <string name="sheet_add_partner_note">Ajouter un mot doux / rappel</string>
+    <string name="sheet_partner_note_hint">Ex : Courage, je pense à toi 💕</string>
 </resources>

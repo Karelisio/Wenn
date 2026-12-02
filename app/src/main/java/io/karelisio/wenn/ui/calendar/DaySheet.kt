@@ -80,6 +80,9 @@ fun DaySheet(
     canEdit: Boolean,
     onSave: suspend (CycleDayFields) -> Result<Unit>,
     onDismiss: () -> Unit,
+    /** Duo, partenaire : ajout d'un mot doux / rappel sur ce jour. */
+    canAddPartnerNote: Boolean = false,
+    onAddPartnerNote: suspend (String) -> Result<Unit> = { Result.success(Unit) },
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -92,6 +95,8 @@ fun DaySheet(
     var customSymptom by remember(date) { mutableStateOf("") }
     var customMood by remember(date) { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
+    var newPartnerNote by remember(date) { mutableStateOf("") }
+    var addingNote by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     // Vrai dès que la saisie a été touchée (ou qu'on a tenté de l'enregistrer) :
     // elle n'est alors plus jamais remplacée par la version enregistrée.
@@ -144,6 +149,23 @@ fun DaySheet(
             result
                 .onSuccess { close() }
                 .onFailure { error = it.message ?: saveErrorText }
+        }
+    }
+
+    fun addPartnerNote() {
+        val message = newPartnerNote.trim()
+        // Anti double envoi : un seul ajout à la fois.
+        if (message.isEmpty() || addingNote) return
+        addingNote = true
+        error = null
+        scope.launch {
+            try {
+                onAddPartnerNote(message)
+                    .onSuccess { newPartnerNote = "" }
+                    .onFailure { error = it.message ?: saveErrorText }
+            } finally {
+                addingNote = false
+            }
         }
     }
 
@@ -274,6 +296,29 @@ fun DaySheet(
                             ) {
                                 Text(n.message, modifier = Modifier.padding(12.dp))
                             }
+                        }
+                    }
+                }
+            }
+
+            if (canAddPartnerNote) {
+                Section(stringResource(R.string.sheet_add_partner_note)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = newPartnerNote,
+                            onValueChange = { newPartnerNote = it },
+                            enabled = !addingNote,
+                            placeholder = { Text(stringResource(R.string.sheet_partner_note_hint)) },
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Sentences,
+                                imeAction = ImeAction.Send,
+                            ),
+                            keyboardActions = KeyboardActions(onSend = { addPartnerNote() }),
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FilledTonalButton(onClick = ::addPartnerNote, enabled = !addingNote && newPartnerNote.isNotBlank()) {
+                            Text(stringResource(R.string.sheet_add))
                         }
                     }
                 }
