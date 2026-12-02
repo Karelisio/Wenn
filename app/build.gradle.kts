@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
 
@@ -77,6 +78,12 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        // android.util.Log (routes et statuts seulement) appelé depuis la
+        // logique testée sur JVM : no-op au lieu de lever.
+        unitTests.isReturnDefaultValues = true
+    }
+
     lint {
         abortOnError = true
         warningsAsErrors = false
@@ -111,7 +118,14 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.okhttp)
+    // Push FCM (sans analytics). Appelé seulement si BuildConfig.FCM_ENABLED.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
 }
