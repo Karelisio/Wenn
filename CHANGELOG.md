@@ -5,6 +5,9 @@ Historique des changements de Wenn, visibles directement dans l'app (Réglages
 
 ## Non publié
 
+- Wenn 2.0 : l'appli est entièrement reconstruite, plus fluide et plus douce,
+  aux couleurs de ton téléphone.
+
 ## v1.1.0 — 2026-12-02
 
 - Nouveau serveur pour le mode Duo, plus rapide et plus discret : plus de

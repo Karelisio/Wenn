@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône de l'écran de démarrage : l'orbite un peu réduite, pour que le
+     point tienne dans le cercle visible du splash Android 12+. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.85"
+        android:scaleY="0.85">
+        <path
+            android:pathData="M26,54 a28,28 0 1,0 56,0 a28,28 0 1,0 -56,0"
+            android:strokeColor="#E0577E"
+            android:strokeWidth="7"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M62,33 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"
+            android:fillColor="#A13A5C" />
+    </group>
+</vector>

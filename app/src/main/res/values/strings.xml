@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wenn</string>
+
+    <string name="nav_calendar">Calendrier</string>
+    <string name="nav_trends">Tendances</string>
+    <string name="nav_settings">Réglages</string>
+
+    <string name="calendar_placeholder">Ton calendrier arrive bientôt ici.</string>
+    <string name="trends_placeholder">Tes tendances arrivent bientôt ici.</string>
+    <string name="settings_placeholder">Les réglages arrivent bientôt ici.</string>
+</resources>

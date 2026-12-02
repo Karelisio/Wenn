@@ -48,3 +48,13 @@ yarn-error.log*
 
 # Wrangler (état local du Worker)
 worker/.wrangler/
+
+# Appli native (Gradle à la racine)
+.gradle/
+build/
+app/build/
+local.properties
+.kotlin/
+*.iml
+app/google-services.json
+app/release.keystore
