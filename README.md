@@ -1,73 +1,57 @@
 # Wenn 🌸
 
-Application de suivi de cycle menstruel, pensée pour être utilisée **à deux** : les
-données (règles, douleurs, symptômes, humeur, notes) sont synchronisées en temps réel
-entre le téléphone de la titulaire du cycle et celui de son/sa partenaire.
+Application Android de suivi de cycle menstruel, pensée pour être utilisée **à
+deux** : les données (règles, douleurs, symptômes, humeur, notes) sont
+synchronisées entre le téléphone de la titulaire du cycle et celui de son/sa
+partenaire. Un mode **Solo** garde tout sur le téléphone.
 
-- **Frontend** : React + TypeScript (Vite)
-- **App native** : Capacitor (Android + iOS), avec notifications locales fiables
-  même app fermée (`@capacitor/local-notifications`), widgets d'écran d'accueil
-  Android, et mise à jour installable directement depuis l'app
+- **Appli (v2)** : Kotlin + Jetpack Compose, Material 3 Expressive (couleurs
+  dynamiques du fond d'écran), Room, DataStore, OkHttp, WorkManager, FCM, widgets
+  Glance. Projet Gradle à la racine (module `app/`), versions dans
+  [`gradle/libs.versions.toml`](./gradle/libs.versions.toml).
 - **Backend** : Cloudflare Worker + D1 (dossier [`worker/`](./worker)), push FCM
-  data-only pour la synchro temps réel, appairage par code (pas de compte)
-- **Design** : Material Design 3, thématisation dynamique "Material You" (suit le
-  fond d'écran sur Android, ou une image choisie sur iOS/web)
+  data-only pour la synchro temps réel, appairage par code (pas de compte).
+
+> La v1 (React + Capacitor) a été remplacée par cette réécriture native : voir
+> [Passage de la v1 à la v2](#passage-de-la-v1-à-la-v2).
 
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
 - [Modèle de comptes](#modèle-de-comptes)
-- [Mise en route (développement local)](#mise-en-route-développement-local)
+- [Build local](#build-local)
 - [Backend (Worker + D1)](#backend-worker--d1)
 - [Lien avec Orbit — API `/orbit/*`](#lien-avec-orbit--api-orbit)
-- [Application native (Capacitor)](#application-native-capacitor)
-- [Widgets d'écran d'accueil (Android)](#widgets-décran-daccueil-android)
-- [CI/CD — GitHub Actions](#cicd--github-actions)
+- [CI/CD et release](#cicd-et-release)
 - [Signature Android — génération du keystore](#signature-android--génération-du-keystore)
 - [Secrets GitHub à configurer](#secrets-github-à-configurer)
+- [Passage de la v1 à la v2](#passage-de-la-v1-à-la-v2)
 - [Sécurité & vie privée](#sécurité--vie-privée)
 
 ## Fonctionnalités
 
-- Enregistrement des règles (intensité du flux : spotting / léger / moyen /
-  abondant)
-- Suivi des douleurs (3 niveaux léger/moyen/abondant), des symptômes (crampes,
-  fatigue, maux de tête, ballonnements, seins sensibles, acné, dos douloureux,
-  nausées, sécrétions, rapport sexuel, autre douleur) et de l'humeur (emoji) —
-  symptôme et humeur acceptent aussi un texte libre en plus des options
-  proposées (ex. une douleur ou une humeur spécifique)
-- Notes libres par jour, et « mots doux »/rappels laissés par le/la partenaire
-- Calendrier visuel mensuel : règles (couleur plus marquée selon la quantité de
-  sang), prédiction (projetée sur plusieurs cycles à venir), fenêtre fertile,
-  ovulation, et un résumé en emoji de ce qui a été renseigné chaque jour
-  (symptômes, humeur, entrées libres)
-- Prédiction du prochain cycle et de la fenêtre d'ovulation à partir de
-  l'historique (robuste aux spotting et aux cycles inhabituellement longs/courts)
-- Tendances : graphiques en courbes de la régularité du cycle, du flux, des
-  douleurs, et un comparatif des deux
-- Notifications natives avant le début des règles prévues, qui se recalent
-  automatiquement si la date prévue change
-- Deux widgets d'écran d'accueil Android au choix (voir plus bas), qui se
-  rafraîchissent seuls même sans ouvrir l'app
-- Mode **Solo** (aucun compte, données 100 % locales) ou **Duo** (espace partagé appairé par code,
-  synchronisé en temps réel, utilisable hors connexion), au choix au premier
-  lancement et modifiable depuis Réglages
-- Réglage « Taille de l'affichage » (Petite à Très grande), propre à chaque
-  téléphone — utile quand la densité d'écran diffère entre les deux appareils
-- Thème clair / sombre / système, en plus de la thématisation Material You ;
-  barre d'état masquée dans l'app
-- Sauvegarde : export/import JSON de l'historique (mots doux compris, entrées
-  invalides ignorées sans effacer le reste), et mirroir local silencieux en
-  mode duo (filet de sécurité en cas de perte du téléphone)
-- Vérification, téléchargement et installation des mises à jour directement
-  depuis Réglages (pas de passage par le navigateur)
-- Accessibilité : calendrier entièrement annoncé par un lecteur d'écran, zoom
-  navigateur autorisé
-- Un rapport de la dernière fermeture brutale de l'app s'affiche dans Réglages
-  pour aider à diagnostiquer un bug
-
-> La V1 ne couvre volontairement pas les fonctionnalités liées à la fertilité au-delà
-> de l'estimation indicative de la fenêtre fertile affichée dans le calendrier.
+- Saisie du jour dans une feuille (`ModalBottomSheet`) : flux (spotting / léger
+  / moyen / abondant), douleurs (3 niveaux), symptômes et humeur (options fixes
+  ou texte libre), note libre ; « mots doux » laissés par le/la partenaire.
+- Calendrier mensuel : règles (teinte selon la quantité), prédiction projetée
+  sur plusieurs cycles, fenêtre fertile, ovulation, résumé emoji de chaque jour,
+  en-tête « orbite » (jour du cycle, phase, jours restants).
+- Prédiction du prochain cycle et de l'ovulation à partir de l'historique
+  (robuste aux spotting et aux cycles atypiques), identique à celle du Worker.
+- Tendances : courbes de régularité du cycle, du flux et des douleurs.
+- Rappel avant les prochaines règles (AlarmManager, reprogrammé au démarrage du
+  téléphone et quand la prédiction change).
+- Deux widgets d'écran d'accueil (Glance) : **Jours restants** et **Orbite**
+  (anneau + point qui avance au fil du cycle), recalculés à partir de la date
+  du jour à chaque rafraîchissement, même sans rouvrir l'appli.
+- Mode **Solo** (100 % local) ou **Duo** (espace partagé appairé par code,
+  synchronisé, utilisable hors connexion), au choix à l'accueil.
+- Réglages : thème clair / sombre / système, taille de l'affichage (par
+  téléphone), sauvegarde JSON (export / restauration, fichiers v1 acceptés),
+  couple lié, lien Orbit, mise à jour in-app (Release GitHub téléchargée puis
+  installée via `PackageInstaller`), rapport du dernier plantage.
+- Animations « signature », onboarding et splash animé (réduits si les
+  animations sont désactivées dans Android).
 
 ## Modèle de comptes
 
@@ -88,12 +72,24 @@ ou « Ajouter un autre de mes appareils » (chacun·e). Quitter l'espace côté
 titulaire efface définitivement l'historique Wenn (après confirmation
 explicite) ; délier l'appareil ou quitter l'espace efface aussi la copie locale.
 
-## Mise en route (développement local)
+## Build local
+
+Prérequis : **JDK 21** et le **SDK Android** (plateforme 37 ; `local.properties`
+avec `sdk.dir=…`, ou `ANDROID_HOME`). Tout passe par le wrapper Gradle :
 
 ```bash
-npm install
-npm run dev   # vise le Worker de prod (VITE_API_URL pour un autre, voir .env.example)
+./gradlew assembleDebug                 # APK de debug : app/build/outputs/apk/debug/
+./gradlew lint testDebugUnitTest        # lint + tests JVM (domaine, sync, sauvegarde…)
+node --test scripts/*.test.mjs          # tests du script de changelog de la CI
 ```
+
+Sans `app/google-services.json` (gitignoré), l'appli se construit sans push FCM.
+Un APK release signé se construit avec `./gradlew assembleRelease` et les
+variables `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (c'est ce que fait la CI).
+
+Worker : `cd worker && npm ci && npx tsc --noEmit && npm test` (local :
+`npx wrangler d1 migrations apply wenn-db --local` puis `npx wrangler dev`).
 
 ## Backend (Worker + D1)
 
@@ -154,100 +150,36 @@ que les dates). `today` est la date du jour dans le fuseau de la titulaire. À
 chaque modification du cycle, le Worker envoie un FCM data-only
 `{"type":"cycle"}` aux jetons enregistrés : Orbit relit alors `/orbit/summary`.
 
-## Application native (Capacitor)
+## CI/CD et release
 
-```bash
-npm run build
-npx cap sync
+[`.github/workflows/build-android.yml`](./.github/workflows/build-android.yml)
+tourne à chaque push sur `main` et à la demande (`workflow_dispatch`, sur
+n'importe quelle branche). Un seul run à la fois par branche, jamais annulé. Il :
 
-# Android (nécessite Android Studio / SDK)
-npx cap open android
+1. teste le script de changelog (`node --test`) ;
+2. s'arrête net si l'un des quatre secrets de signature manque ;
+3. lit la version dans [`VERSION`](./VERSION) : `versionName` = `X.Y.Z`,
+   `versionCode` = X × 1 000 000 + Y × 1 000 + Z (toujours croissant : Android
+   refuse une MAJ dont le code baisse) ;
+4. décode le keystore et `google-services.json`, lance
+   `./gradlew testDebugUnitTest lint assembleRelease`, vérifie que l'APK est
+   signé et porte la bonne version, et le publie en **artifact** (30 jours) ;
+5. **publie** seulement sur `main` et si le tag `vX.Y.Z` n'existe pas encore :
+   Release GitHub avec l'APK (tag créé sur le commit construit), puis archivage
+   du changelog sur `main`.
 
-# iOS (nécessite macOS + Xcode)
-npx cap open ios
-```
+**Pour publier une version** : monter `VERSION` (ex. `2.0.1`) et ajouter une
+puce par changement visible sous `## Non publié` dans
+[`CHANGELOG.md`](./CHANGELOG.md). Ces puces forment les notes de la Release
+(affichées dans Réglages → Mises à jour ; « Corrections et améliorations
+internes. » si la section est vide). Après la Release, la CI les range sous
+`## vX.Y.Z — DATE` et pousse ce commit sur `main` (voir
+[`scripts/release-changelog.mjs`](./scripts/release-changelog.mjs)) : fusionner
+`origin/main` avant de pousser à nouveau. Sans changement de `VERSION`, un push
+sur `main` ne fait qu'un build.
 
-Les notifications locales (`@capacitor/local-notifications`) sont programmées via
-le système d'alarme natif (AlarmManager sur Android, `UNUserNotificationCenter`
-sur iOS) : elles se déclenchent même si l'application est fermée, et se
-recalent automatiquement si la date prévue des règles change. La permission
-est demandée automatiquement lors de l'activation des rappels dans **Réglages**.
-
-Les mises à jour (Réglages → Mises à jour) sont téléchargées via le pont réseau
-natif de Capacitor (`CapacitorHttp`, pas `fetch()`) : les assets de release
-GitHub ne renvoient pas d'en-têtes CORS, ce qu'une requête `fetch()` classique
-dans la WebView refuserait silencieusement. L'APK est ensuite installé via
-l'installeur système (`ApkInstallerPlugin`).
-
-Autres particularités natives : la barre d'état (heure, batterie) est masquée
-dans l'app ; les polices sont embarquées dans le bundle (pas de dépendance à
-Google Fonts au lancement) ; et un rapport de la dernière fermeture brutale
-(`CrashLogPlugin`) s'affiche dans Réglages pour faciliter le diagnostic.
-
-## Widgets d'écran d'accueil (Android)
-
-Deux widgets sont disponibles au choix dans le sélecteur de widgets Android
-(appui long sur l'écran d'accueil > Widgets > Wenn) :
-
-- **Jours restants** : le nombre de jours avant les prochaines règles, en texte.
-- **Orbite** : reprend le motif de l'icône de l'app (anneau + point). Le point
-  avance dans l'anneau au fil du cycle, comme une aiguille d'horloge lente (un
-  widget ne peut pas animer en continu, il se rafraîchit à chaque changement de
-  donnée), avec le nombre de jours restants affiché au centre.
-
-Les deux se mettent à jour automatiquement à chaque changement de données (Solo
-comme Duo), et recalculent eux-mêmes jours restants et progression à partir de
-la date du jour à chaque rafraîchissement périodique (~1h), même si l'app n'est
-pas rouverte pendant plusieurs jours.
-
-## CI/CD — GitHub Actions
-
-Le workflow [`.github/workflows/build-android.yml`](./.github/workflows/build-android.yml)
-se déclenche à chaque push sur `main` et à chaque tag `v*` (ex. `v1.0.0`), ou
-manuellement (`workflow_dispatch`). Un seul run à la fois par branche, jamais
-annulé en cours de route. Il :
-
-1. installe les dépendances (`npm ci`, Node 22) et s'arrête avec un message
-   clair si l'un des quatre secrets de signature manque ;
-2. détermine la version à publier (rien n'est encore créé ni poussé) ;
-3. lance `npm run check` (types + tests de la logique pure) ;
-4. décode `google-services.json` (secret `GOOGLE_SERVICES_JSON`, facultatif :
-   sans lui, pas de push FCM), build le frontend React (`npm run build`) puis
-   synchronise Capacitor ;
-5. décode le secret `ANDROID_KEYSTORE_BASE64`, build l'APK Android **release,
-   signé** (`./gradlew assembleRelease`), supprime le keystore du runner et
-   vérifie que l'APK est bien signé ;
-6. publie l'APK comme **artifact téléchargeable** (30 jours) sur chaque run ;
-7. sur `main` (ou un tag `v*`) seulement : publie la **GitHub Release** avec le
-   fichier `.apk` attaché (le tag est créé à ce moment-là, sur le commit
-   construit), puis, sur `main`, archive le changelog (voir ci-dessous).
-
-L'APK étant toujours signé avec la **même clé**, il peut être installé par-dessus
-une version précédente sans désinstallation, sur les deux téléphones.
-
-**Versioning, changelog & mise à jour in-app.** Chaque push sur `main` publie
-le tag `v*` suivant (patch +1 depuis le dernier tag existant), seulement une
-fois l'APK signé construit : un build raté ne laisse ni tag ni release.
-L'APK porte `versionName` = `X.Y.Z` et `versionCode` = X × 1 000 000 + Y × 1 000
-+ Z (toujours croissant : ne jamais revenir à un code plus petit, Android
-refuserait d'installer la mise à jour). Les notes de la Release GitHub sont
-extraites de la section `## Non publié` de [`CHANGELOG.md`](./CHANGELOG.md)
-(« Corrections et améliorations internes. » si elle est vide) : ajoute une puce
-sous cette section à chaque changement visible pour l'utilisatrice avant de
-pousser sur `main`. Après la Release, le workflow range ces puces sous
-`## vX.Y.Z — DATE` et repousse sur `main` (un `git pull` peut donc être
-nécessaire avant un nouveau push) ; une puce ajoutée entre-temps reste sous
-`## Non publié` pour la version suivante (voir `scripts/release-changelog.mjs`). Le bouton **Réglages → Mises à jour** compare la version installée à la
-dernière Release publiée, affiche ces notes, et propose le téléchargement si
-elle diffère. Pour un vrai bump majeur/mineur (ex. `v2.0.0`), pousse le tag
-le fichier [`VERSION`](./VERSION) (ex. `1.1.0`) : s'il annonce une version plus
-récente que le dernier tag, le prochain push sur `main` la publie, puis les
-auto-tags repartent d'elle. Pousser le tag soi-même marche aussi :
-
-```bash
-git tag vX.Y.Z
-git push origin vX.Y.Z
-```
+L'APK est toujours signé avec la **même clé** que la v1 : il s'installe
+par-dessus sans désinstallation.
 
 ## Signature Android — génération du keystore
 
@@ -279,29 +211,71 @@ Copie le **contenu** de `wenn-release.keystore.base64` dans le secret
 
 ## Secrets GitHub à configurer
 
-Dans **Settings > Secrets and variables > Actions** du dépôt, crée les secrets
-suivants (noms exacts, sensibles à la casse) :
-
-| Secret                     | Description                                                      |
-| --------------------------- | ------------------------------------------------------------------ |
-| `ANDROID_KEYSTORE_BASE64`   | Contenu base64 du fichier `wenn-release.keystore` généré ci-dessus |
-| `ANDROID_KEYSTORE_PASSWORD` | Mot de passe du keystore (`-storepass` lors de la génération)      |
-| `ANDROID_KEY_ALIAS`         | Alias de la clé (`wenn-key` dans l'exemple ci-dessus)               |
-| `ANDROID_KEY_PASSWORD`      | Mot de passe de la clé (`-keypass`, peut être identique au précédent) |
-
-Facultatifs mais nécessaires pour le temps réel et le Worker :
+Dans **Settings > Secrets and variables > Actions** :
 
 | Secret | Description |
 | --- | --- |
-| `GOOGLE_SERVICES_JSON` | `google-services.json` de l'app Android `io.karelisio.wenn` (projet Firebase `wenn-a4925`), encodé en base64 |
+| `ANDROID_KEYSTORE_BASE64` | Contenu base64 du fichier `wenn-release.keystore` |
+| `ANDROID_KEYSTORE_PASSWORD` | Mot de passe du keystore |
+| `ANDROID_KEY_ALIAS` | Alias de la clé (`wenn-key` dans l'exemple ci-dessus) |
+| `ANDROID_KEY_PASSWORD` | Mot de passe de la clé |
+| `GOOGLE_SERVICES_JSON` | `google-services.json` de l'app `io.karelisio.wenn` (projet Firebase `wenn-a4925`), en base64 — facultatif, mais sans lui pas de push |
 | `CLOUDFLARE_API_TOKEN` | Jeton Cloudflare (Workers + D1 en écriture) pour `worker-deploy.yml` |
 | `CLOUDFLARE_ACCOUNT_ID` | Facultatif si le jeton n'accède qu'à un compte |
 | `FCM_SERVICE_ACCOUNT` | JSON du compte de service Firebase du projet `wenn-a4925`, recopié en secret du Worker |
 
-Une fois les quatre secrets de signature renseignés, chaque run produit un APK signé
-téléchargeable depuis l'onglet **Actions > Build Android APK > Artifacts**, et
-chaque push sur `main` (ou tag `v*`) publie en plus une **Release** GitHub avec
-l'APK attaché.
+## Passage de la v1 à la v2
+
+La v2 s'installe par-dessus la v1 (même `applicationId`, même clé, widgets posés
+conservés), mais ne relit pas les données de la WebView de la v1. Simplifications
+assumées :
+
+- **Solo** : les données de la v1 ne sont pas migrées automatiquement. Avant la
+  MAJ, exporter en JSON depuis la v1 (Réglages → Sauvegarde) ; après, dans la v2 :
+  Réglages → Sauvegarde → « Restaurer une sauvegarde ».
+- **Duo** : l'historique est sur le serveur, mais chaque téléphone doit être
+  **réappairé** avec un code de récupération (ci-dessous). La file hors ligne de
+  la v1 n'est pas reprise : synchroniser (ouvrir la v1 avec du réseau) avant la MAJ.
+- Le rappel de règles activé et le dernier plantage enregistré par la v1 ne sont
+  pas repris : réactiver le rappel dans Réglages.
+- Pas de transition animée partagée cellule → feuille : la saisie du jour
+  s'ouvre dans une `ModalBottomSheet`.
+
+### Codes de récupération (Duo)
+
+Un code par membre, inséré à la main dans la table `pairing_codes` de la D1
+`wenn-db`. Les codes y sont stockés **en clair** (6 chiffres, clé primaire,
+usage unique : supprimés par `POST /pair/join`) ; seuls les jetons d'appareil
+sont hachés. `expires_at` est en **millisecondes** epoch, sans plafond côté
+Worker : on choisit la durée (7 jours ci-dessous ; les essais ratés restent
+limités à 10 par IP et par 10 minutes). Un code dont `member_id` est renseigné
+rattache le nouvel appareil à ce membre, avec son rôle (titulaire ou partenaire).
+
+1. Lister les membres :
+
+   ```bash
+   cd worker
+   npx wrangler d1 execute wenn-db --remote --command \
+     "SELECT m.household_id, m.id AS member_id, m.role, h.name FROM members m JOIN households h ON h.id = m.household_id"
+   ```
+
+2. Insérer un code par membre (choisir deux codes à 6 chiffres différents) :
+
+   ```bash
+   npx wrangler d1 execute wenn-db --remote --command \
+     "INSERT INTO pairing_codes (code, household_id, member_id, expires_at) VALUES
+      ('<CODE_TITULAIRE>', '<household_id>', '<member_id owner>', (CAST(strftime('%s','now') AS INTEGER) + 7*86400) * 1000),
+      ('<CODE_PARTENAIRE>', '<household_id>', '<member_id partner>', (CAST(strftime('%s','now') AS INTEGER) + 7*86400) * 1000)"
+   ```
+
+3. Sur chaque téléphone, après la MAJ : accueil → **Duo** → **« J'ai un code »**
+   → saisir son code. Surtout pas « Je suis la titulaire du cycle », qui créerait
+   un nouvel espace vide.
+4. Vérifier que les codes ont été consommés
+   (`SELECT code FROM pairing_codes WHERE member_id IS NOT NULL`). Les anciennes
+   lignes `devices` de la v1 deviennent inutiles (leur jeton FCM est réattribué
+   au nouvel appareil par `PUT /device/fcm`) ; on peut les supprimer en filtrant
+   sur `created_at` antérieur à la MAJ.
 
 ## Sécurité & vie privée
 

@@ -7,6 +7,9 @@ Historique des changements de Wenn, visibles directement dans l'app (Réglages
 
 - Wenn 2.0 : l'appli est entièrement reconstruite, plus fluide et plus douce,
   aux couleurs de ton téléphone.
+- Après la mise à jour, reconnecte-toi avec le code qu'on te donnera
+  (Duo → « J'ai un code »). En mode Solo : exporte d'abord une sauvegarde,
+  puis importe-la dans la nouvelle version.
 
 ## v1.1.0 — 2026-12-02
 

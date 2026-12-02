@@ -24,6 +24,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Tests du script de changelog (Node préinstallé sur ubuntu-latest).
+      - name: Tests des scripts de release
+        run: node --test scripts/*.test.mjs
+
       - name: Setup JDK 21
         uses: actions/setup-java@v6
         with:

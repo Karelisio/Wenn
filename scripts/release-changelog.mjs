@@ -12,7 +12,7 @@
 //     du fichier <notes>) et les range sous « ## <tag> — <date> » juste en dessous.
 //     Des puces arrivées entre-temps sur main restent dans « ## Non publié ».
 //
-// Sans dépendance (Node seul). Testé par scripts/smoke-test.ts.
+// Sans dépendance (Node seul). Testé par scripts/release-changelog.test.mjs (node --test scripts/).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
