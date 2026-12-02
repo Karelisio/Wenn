@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 // Version lue dans VERSION (racine). versionCode croissant avec la version
@@ -20,11 +21,11 @@ val appVersionCode = versionMajor * 1_000_000 + versionMinor * 1_000 + versionPa
 // décodé en fichier). Sans keystore ou variables, assembleRelease produit un
 // APK non signé (normal en local).
 val releaseKeystore = file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "release.keystore")
-val keystorePassword: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-val keyAlias: String? = System.getenv("ANDROID_KEY_ALIAS")
-val keyPassword: String? = System.getenv("ANDROID_KEY_PASSWORD")
+val envStorePassword: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val envKeyAlias: String? = System.getenv("ANDROID_KEY_ALIAS")
+val envKeyPassword: String? = System.getenv("ANDROID_KEY_PASSWORD")
 val hasReleaseSigning = releaseKeystore.isFile &&
-    !keystorePassword.isNullOrEmpty() && !keyAlias.isNullOrEmpty() && !keyPassword.isNullOrEmpty()
+    !envStorePassword.isNullOrEmpty() && !envKeyAlias.isNullOrEmpty() && !envKeyPassword.isNullOrEmpty()
 
 // Push FCM seulement si google-services.json est fourni (secret en CI).
 val googleServicesJson = file("google-services.json")
@@ -52,10 +53,12 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
+                // Noms distincts des propriétés du DSL (keyAlias…) : sinon
+                // `keyAlias = keyAlias` s'affecte à lui-même et la signature échoue.
                 storeFile = releaseKeystore
-                storePassword = keystorePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
+                storePassword = envStorePassword
+                keyAlias = envKeyAlias
+                keyPassword = envKeyPassword
             }
         }
     }
@@ -84,6 +87,11 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Schéma Room exporté (à commiter) : sert à écrire les migrations futures.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -96,4 +104,14 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
