@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.createBitmap
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -103,7 +104,7 @@ private const val DOT_RADIUS_RATIO = 0.075f
 
 /** Anneau (géométrie de la v1), atténué sans données. */
 private fun drawRing(hasData: Boolean): Bitmap {
-    val bitmap = Bitmap.createBitmap(BITMAP_SIZE, BITMAP_SIZE, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(BITMAP_SIZE, BITMAP_SIZE)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = BITMAP_SIZE * RING_STROKE_RATIO
@@ -117,7 +118,7 @@ private fun drawRing(hasData: Boolean): Bitmap {
 
 /** Point sur l'anneau : part du haut (12 h) et avance dans le sens horaire avec le cycle. */
 private fun drawDot(progress: Float): Bitmap {
-    val bitmap = Bitmap.createBitmap(BITMAP_SIZE, BITMAP_SIZE, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(BITMAP_SIZE, BITMAP_SIZE)
     val center = BITMAP_SIZE / 2f
     val ringRadius = BITMAP_SIZE * RING_RADIUS_RATIO
     val angle = Math.toRadians(-90.0 + 360.0 * progress)
