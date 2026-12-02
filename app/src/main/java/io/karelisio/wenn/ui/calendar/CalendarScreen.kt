@@ -1,5 +1,11 @@
 package io.karelisio.wenn.ui.calendar
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,13 +59,13 @@ import io.karelisio.wenn.domain.CyclePrediction
 import io.karelisio.wenn.domain.Role
 import io.karelisio.wenn.domain.computeCyclePrediction
 import io.karelisio.wenn.ui.components.SyncBanner
+import io.karelisio.wenn.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** Pages du calendrier : ±100 ans autour du mois courant, largement assez. */
@@ -66,7 +73,6 @@ private const val PAGE_COUNT = 2401
 private const val CURRENT_MONTH_PAGE = PAGE_COUNT / 2
 
 private val MONTH_FORMAT = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH)
-private val SHORT_DATE_FORMAT = DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH)
 
 /** Calendrier (Calendar.tsx) : résumé du cycle, grille mensuelle et fiche du jour. */
 @Composable
@@ -107,7 +113,7 @@ fun CalendarScreen(repository: CycleRepository) {
     ) {
         Header(coupleName = coupleName, readOnly = role == Role.PARTNER)
         SyncBanner(offline = offline, pendingCount = pendingCount)
-        SummaryCard(prediction, today)
+        OrbitHeader(prediction, today)
         Card(
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
@@ -164,59 +170,7 @@ private fun Header(coupleName: String, readOnly: Boolean) {
     }
 }
 
-@Composable
-private fun SummaryCard(prediction: CyclePrediction, today: LocalDate) {
-    // Jours calendaires entre dates locales (pas d'arrondi sur des millisecondes).
-    val daysUntilNextPeriod = prediction.nextPeriodStart?.let {
-        ChronoUnit.DAYS.between(today, LocalDate.parse(it)).toInt()
-    }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            if (daysUntilNextPeriod != null) {
-                val cycleDay = prediction.currentCycleDay
-                Text(
-                    text = if (cycleDay != null && cycleDay != 0) {
-                        stringResource(R.string.calendar_cycle_day, cycleDay)
-                    } else {
-                        stringResource(R.string.calendar_cycle_ongoing)
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = when {
-                        daysUntilNextPeriod <= 0 -> stringResource(R.string.calendar_period_today)
-                        daysUntilNextPeriod == 1 -> stringResource(R.string.calendar_period_tomorrow)
-                        else -> stringResource(R.string.calendar_period_in_days, daysUntilNextPeriod)
-                    },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                prediction.ovulationDate?.let {
-                    Text(
-                        text = stringResource(R.string.calendar_ovulation, LocalDate.parse(it).format(SHORT_DATE_FORMAT)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            } else {
-                Text(
-                    text = stringResource(R.string.calendar_no_data),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-    }
-}
-
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MonthPager(
     today: LocalDate,
@@ -227,23 +181,48 @@ private fun MonthPager(
     val baseMonth = remember { YearMonth.now() }
     val pagerState = rememberPagerState(initialPage = CURRENT_MONTH_PAGE) { PAGE_COUNT }
     val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
+    val pageSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val shownMonth = baseMonth.plusMonths((pagerState.currentPage - CURRENT_MONTH_PAGE).toLong())
 
+    fun goTo(page: Int) {
+        scope.launch {
+            if (reduceMotion) pagerState.scrollToPage(page) else pagerState.animateScrollToPage(page, animationSpec = pageSpec)
+        }
+    }
+
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } }) {
+        IconButton(onClick = { goTo(pagerState.currentPage - 1) }) {
             Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.calendar_previous_month))
         }
-        Text(
-            text = shownMonth.format(MONTH_FORMAT).replaceFirstChar { it.titlecase(Locale.FRENCH) },
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
-        IconButton(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }) {
+        // Le titre glisse dans le sens du changement de mois (fondu seul si animations supprimées).
+        AnimatedContent(
+            targetState = shownMonth,
+            transitionSpec = {
+                if (reduceMotion) {
+                    fadeIn() togetherWith fadeOut()
+                } else {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally { it / 3 * direction } + fadeIn()) togetherWith
+                        (slideOutHorizontally { -it / 3 * direction } + fadeOut())
+                }
+            },
+            contentAlignment = Alignment.Center,
+            label = "monthTitle",
+            modifier = Modifier.weight(1f),
+        ) { month ->
+            Text(
+                text = month.format(MONTH_FORMAT).replaceFirstChar { it.titlecase(Locale.FRENCH) },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { heading() },
+            )
+        }
+        IconButton(onClick = { goTo(pagerState.currentPage + 1) }) {
             Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.calendar_next_month))
         }
     }
