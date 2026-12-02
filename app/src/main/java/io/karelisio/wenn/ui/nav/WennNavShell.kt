@@ -19,7 +19,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.karelisio.wenn.R
-import io.karelisio.wenn.ui.screens.CalendarScreen
+import io.karelisio.wenn.data.CycleRepository
+import io.karelisio.wenn.ui.calendar.CalendarScreen
 import io.karelisio.wenn.ui.screens.SettingsScreen
 import io.karelisio.wenn.ui.screens.TrendsScreen
 
@@ -36,7 +37,7 @@ enum class TopLevelDestination(
 }
 
 @Composable
-fun WennNavShell() {
+fun WennNavShell(repository: CycleRepository, onChangeMode: () -> Unit) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -72,9 +73,9 @@ fun WennNavShell() {
             startDestination = TopLevelDestination.Calendar.route,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(TopLevelDestination.Calendar.route) { CalendarScreen() }
+            composable(TopLevelDestination.Calendar.route) { CalendarScreen(repository) }
             composable(TopLevelDestination.Trends.route) { TrendsScreen() }
-            composable(TopLevelDestination.Settings.route) { SettingsScreen() }
+            composable(TopLevelDestination.Settings.route) { SettingsScreen(onChangeMode) }
         }
     }
 }

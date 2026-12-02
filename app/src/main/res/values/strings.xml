@@ -1,12 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Wenn</string>
 
     <string name="nav_calendar">Calendrier</string>
     <string name="nav_trends">Tendances</string>
     <string name="nav_settings">Réglages</string>
 
-    <string name="calendar_placeholder">Ton calendrier arrive bientôt ici.</string>
     <string name="trends_placeholder">Tes tendances arrivent bientôt ici.</string>
     <string name="settings_placeholder">Les réglages arrivent bientôt ici.</string>
+    <string name="settings_change_mode">Changer de mode</string>
+
+    <!-- Choix du mode (premier lancement) -->
+    <string name="mode_select_question">Comment veux-tu utiliser l\'app ?</string>
+    <string name="mode_duo_title">👫 Duo</string>
+    <string name="mode_duo_description">Compte partagé, synchronisé en temps réel avec ma/mon partenaire</string>
+    <string name="mode_solo_title">🙋 Solo</string>
+    <string name="mode_solo_description">Aucun compte requis, les données restent uniquement sur cet appareil</string>
+    <string name="mode_select_hint">Tu pourras changer de mode plus tard depuis les réglages.</string>
+
+    <!-- Duo (jalon 3) -->
+    <string name="pairing_title">Appairage à venir</string>
+    <string name="pairing_body">Le mode Duo arrive bientôt dans cette nouvelle version. En attendant, tu peux revenir en arrière et choisir le mode Solo.</string>
+    <string name="pairing_back">Retour</string>
+
+    <!-- Calendrier -->
+    <string name="calendar_read_only">%1$s · lecture</string>
+    <string name="calendar_cycle_day">Jour %1$d du cycle</string>
+    <string name="calendar_cycle_ongoing">Cycle en cours</string>
+    <string name="calendar_period_today">Règles attendues aujourd\'hui</string>
+    <string name="calendar_period_tomorrow">Règles prévues demain</string>
+    <!-- Toujours 2 jours ou plus (0 et 1 ont leur propre texte) : pas de pluriel. -->
+    <string name="calendar_period_in_days" tools:ignore="PluralsCandidate">Règles prévues dans %1$d jours</string>
+    <string name="calendar_ovulation">Ovulation estimée le %1$s</string>
+    <string name="calendar_no_data">Enregistre tes premières règles pour obtenir des prédictions ✨</string>
+    <string name="calendar_previous_month">Mois précédent</string>
+    <string name="calendar_next_month">Mois suivant</string>
+    <string name="legend_period">Règles</string>
+    <string name="legend_prediction">Prédiction</string>
+    <string name="legend_fertile">Fenêtre fertile</string>
+    <string name="legend_ovulation">Ovulation</string>
+    <!-- Lus par la lecture d'écran sur chaque case -->
+    <string name="day_today">aujourd\'hui</string>
+    <string name="day_predicted_period">règles prévues</string>
+    <string name="day_fertile">fenêtre fertile</string>
+    <string name="day_ovulation">ovulation estimée</string>
+    <string name="day_has_entry">saisie enregistrée</string>
+
+    <!-- Fiche du jour -->
+    <string name="sheet_flow">Flux</string>
+    <string name="sheet_pain">Douleurs</string>
+    <string name="sheet_mood">Humeur</string>
+    <string name="sheet_symptoms">Symptômes</string>
+    <string name="sheet_notes">Notes</string>
+    <string name="sheet_partner_notes">Mots doux</string>
+    <string name="sheet_custom_mood_hint">Humeur spécifique (ex : stressée, sereine…)</string>
+    <string name="sheet_custom_symptom_hint">Douleur spécifique (ex : migraine, sciatique…)</string>
+    <string name="sheet_note_hint">Une note pour cette journée…</string>
+    <string name="sheet_add">Ajouter</string>
+    <string name="sheet_remove">Retirer %1$s</string>
+    <string name="sheet_close">Fermer</string>
+    <string name="sheet_save">Enregistrer</string>
+    <string name="sheet_saving">Enregistrement…</string>
+    <string name="sheet_save_error">Enregistrement impossible</string>
 </resources>

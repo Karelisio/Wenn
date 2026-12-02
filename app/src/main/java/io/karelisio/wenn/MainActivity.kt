@@ -4,18 +4,44 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import io.karelisio.wenn.ui.nav.WennNavShell
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.karelisio.wenn.data.ThemeMode
+import io.karelisio.wenn.domain.AppMode
+import io.karelisio.wenn.ui.WennRoot
 import io.karelisio.wenn.ui.theme.WennTheme
 
 class MainActivity : ComponentActivity() {
+    /** L'écran de démarrage reste affiché tant que le mode enregistré n'est pas lu. */
+    @Volatile
+    private var settingsLoaded = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splash.setKeepOnScreenCondition { !settingsLoaded }
         enableEdgeToEdge()
+        val container = (application as WennApp).container
         setContent {
-            WennTheme {
-                WennNavShell()
+            val themeMode by container.settingsStore.themeMode.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
+            // null tant que le réglage n'est pas lu, puis le mode (lui-même null avant le choix).
+            val mode by produceState<Result<AppMode?>?>(null) {
+                container.settingsStore.mode.collect { value = Result.success(it) }
+            }
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            WennTheme(darkTheme = darkTheme) {
+                mode?.let { loaded ->
+                    SideEffect { settingsLoaded = true }
+                    WennRoot(container, loaded.getOrNull())
+                }
             }
         }
     }

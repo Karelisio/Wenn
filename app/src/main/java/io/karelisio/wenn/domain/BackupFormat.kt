@@ -157,7 +157,7 @@ private val JsonElement?.stringOrNull: String?
 
 /** `String.prototype.trim()` de JavaScript (espaces Unicode, fins de ligne, BOM). */
 internal fun jsTrim(value: String): String =
-    value.trim { it == '﻿' || it in "\t\n\u000B\u000C\r" || Character.isSpaceChar(it) }
+    value.trim { it == '\uFEFF' || it in "\t\n\u000B\u000C\r" || Character.isSpaceChar(it) }
 
 /** Texte libre facultatif : null, ou une chaîne (vide = null, comme à la saisie). Null si invalide. */
 private fun optionalText(value: JsonElement): Present<String?>? {

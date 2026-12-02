@@ -1,0 +1,83 @@
+{
+  "app": "wenn",
+  "version": 2,
+  "exportedAt": "2026-11-28T21:05:44.902Z",
+  "coupleName": "Nous deux",
+  "cycleDays": [
+    {
+      "date": "2026-10-05",
+      "flow": "moyen",
+      "vaginal_pain": "moyen",
+      "symptoms": [
+        "crampes",
+        "fatigue"
+      ],
+      "mood": "😖",
+      "note": null
+    },
+    {
+      "date": "2026-10-06",
+      "flow": "abondant",
+      "vaginal_pain": null,
+      "symptoms": [
+        "crampes"
+      ],
+      "mood": "😢",
+      "note": null
+    },
+    {
+      "date": "2026-10-07",
+      "flow": "leger",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": null,
+      "note": null
+    },
+    {
+      "date": "2026-11-02",
+      "flow": "leger",
+      "vaginal_pain": "leger",
+      "symptoms": [
+        "migraine"
+      ],
+      "mood": "😌",
+      "note": "Ça va mieux que le mois dernier"
+    },
+    {
+      "date": "2026-11-03",
+      "flow": "moyen",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": null,
+      "note": null
+    },
+    {
+      "date": "2026-11-04",
+      "flow": "leger",
+      "vaginal_pain": null,
+      "symptoms": [],
+      "mood": null,
+      "note": null
+    }
+  ],
+  "partnerNotes": [
+    {
+      "date": "2026-10-05",
+      "message": "Courage, je pense à toi 💕",
+      "author_id": "member-partner",
+      "created_at": "2026-10-05T08:12:00.000Z"
+    },
+    {
+      "date": "2026-11-02",
+      "message": "Bouillotte prête ce soir 🫶",
+      "author_id": "member-partner",
+      "created_at": "2026-11-02T17:40:31.250Z"
+    },
+    {
+      "date": "2026-11-03",
+      "message": "Note de moi",
+      "author_id": "member-owner",
+      "created_at": "2026-11-03T07:00:00.000Z"
+    }
+  ]
+}

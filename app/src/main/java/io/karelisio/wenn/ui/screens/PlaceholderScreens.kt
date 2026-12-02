@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,31 +27,31 @@ import io.karelisio.wenn.ui.theme.WennTheme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CalendarScreen() = PlaceholderScreen(
-    title = R.string.nav_calendar,
-    body = R.string.calendar_placeholder,
-    shape = MaterialShapes.Cookie9Sided.toShape(),
-)
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 fun TrendsScreen() = PlaceholderScreen(
     title = R.string.nav_trends,
     body = R.string.trends_placeholder,
     shape = MaterialShapes.Sunny.toShape(),
 )
 
+/** Réglages provisoires (jalon 5) : seulement le changement de mode. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SettingsScreen() = PlaceholderScreen(
+fun SettingsScreen(onChangeMode: () -> Unit) = PlaceholderScreen(
     title = R.string.nav_settings,
     body = R.string.settings_placeholder,
     shape = MaterialShapes.Flower.toShape(),
-)
+) {
+    FilledTonalButton(onClick = onChangeMode) { Text(stringResource(R.string.settings_change_mode)) }
+}
 
-/** Écran provisoire : une forme expressive, un titre et une phrase. */
+/** Écran provisoire : une forme expressive, un titre, une phrase et d'éventuelles actions. */
 @Composable
-private fun PlaceholderScreen(@StringRes title: Int, @StringRes body: Int, shape: Shape) {
+private fun PlaceholderScreen(
+    @StringRes title: Int,
+    @StringRes body: Int,
+    shape: Shape,
+    actions: @Composable () -> Unit = {},
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -74,11 +75,12 @@ private fun PlaceholderScreen(@StringRes title: Int, @StringRes body: Int, shape
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        actions()
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-private fun CalendarScreenPreview() {
-    WennTheme(dynamicColor = false) { CalendarScreen() }
+private fun SettingsScreenPreview() {
+    WennTheme(dynamicColor = false) { SettingsScreen(onChangeMode = {}) }
 }
