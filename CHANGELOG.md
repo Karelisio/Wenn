@@ -5,6 +5,8 @@ Historique des changements de Wenn, visibles directement dans l'app (Réglages
 
 ## Non publié
 
+## v2.0.0 — 2026-12-02
+
 - Wenn 2.0 : l'appli est entièrement reconstruite, plus fluide et plus douce,
   aux couleurs de ton téléphone.
 - Après la mise à jour, reconnecte-toi avec le code qu'on te donnera
