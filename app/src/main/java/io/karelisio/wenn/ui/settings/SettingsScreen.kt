@@ -34,6 +34,7 @@ import io.karelisio.wenn.domain.Role
 import io.karelisio.wenn.domain.RestoreNotesTarget
 import io.karelisio.wenn.domain.RestoreTarget
 import io.karelisio.wenn.domain.computeCyclePrediction
+import io.karelisio.wenn.ui.components.StaggeredAppear
 import io.karelisio.wenn.ui.components.SyncBanner
 import io.karelisio.wenn.ui.permissions.PermissionsList
 import io.karelisio.wenn.ui.permissions.WennPermission
@@ -82,108 +83,123 @@ fun SettingsScreen(container: AppContainer, repository: CycleRepository, onChang
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column {
-            Text(
-                stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                if (isDuo) coupleName else stringResource(R.string.settings_solo_title),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        StaggeredAppear(0) {
+            Column {
+                Text(
+                    stringResource(R.string.settings_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    if (isDuo) coupleName else stringResource(R.string.settings_solo_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         if (isDuo) {
             SyncBanner(offline = offline, pendingCount = pendingCount)
         } else {
-            SettingsSection(
-                title = stringResource(R.string.settings_solo_title),
-                description = stringResource(R.string.settings_solo_description),
-            ) {}
+            StaggeredAppear(1) {
+                SettingsSection(
+                    title = stringResource(R.string.settings_solo_title),
+                    description = stringResource(R.string.settings_solo_description),
+                ) {}
+            }
         }
 
-        ThemeSection(themeMode) { scope.launch { settings.setThemeMode(it) } }
-        UiScaleSection(uiScale) { scope.launch { settings.setUiScale(it) } }
+        StaggeredAppear(2) { ThemeSection(themeMode) { scope.launch { settings.setThemeMode(it) } } }
+        StaggeredAppear(3) { UiScaleSection(uiScale) { scope.launch { settings.setUiScale(it) } } }
 
         if (showReminder) {
-            ReminderSection(
-                enabled = reminderEnabled,
-                daysBefore = daysBefore,
-                nextPeriodStart = nextPeriodStart,
-                onEnabledChange = { settings.setReminderEnabled(it) },
-                onDaysBeforeChange = { days ->
-                    if (isDuo) {
-                        container.setDuoReminderDaysBefore(days)
+            StaggeredAppear(4) {
+                ReminderSection(
+                    enabled = reminderEnabled,
+                    daysBefore = daysBefore,
+                    nextPeriodStart = nextPeriodStart,
+                    onEnabledChange = { settings.setReminderEnabled(it) },
+                    onDaysBeforeChange = { days ->
+                        if (isDuo) {
+                            container.setDuoReminderDaysBefore(days)
+                        } else {
+                            settings.setNotificationsDaysBefore(days)
+                            null
+                        }
+                    },
+                )
+            }
+        }
+
+        StaggeredAppear(5) {
+            SettingsSection(
+                title = stringResource(R.string.permissions_section),
+                description = stringResource(R.string.permissions_section_description),
+            ) {
+                PermissionsList(
+                    permissions = if (showReminder) {
+                        WennPermission.entries
                     } else {
-                        settings.setNotificationsDaysBefore(days)
-                        null
+                        WennPermission.entries - WennPermission.EXACT_ALARMS
+                    },
+                )
+            }
+        }
+
+        StaggeredAppear(6) {
+            BackupSection(
+                exporter = exporter,
+                canExport = cycleDays.isNotEmpty(),
+                restoreTarget = if (!canEdit) {
+                    null
+                } else {
+                    { onProgress ->
+                        RestoreTarget(
+                            upsertCycleDay = { date, fields ->
+                                repository.upsertCycleDay(date, fields).exceptionOrNull()?.let { it.message ?: "" }
+                            },
+                            // Mots doux (Duo) : seuls ceux écrits par cet appareil peuvent être recréés.
+                            notes = duo?.let { repo ->
+                                RestoreNotesTarget(
+                                    existing = partnerNotes,
+                                    userId = repo.session.memberId,
+                                    add = { date, message ->
+                                        repo.addPartnerNote(date, message).exceptionOrNull()?.let { it.message ?: "" }
+                                    },
+                                )
+                            },
+                            onProgress = onProgress,
+                        )
                     }
                 },
             )
         }
 
-        SettingsSection(
-            title = stringResource(R.string.permissions_section),
-            description = stringResource(R.string.permissions_section_description),
-        ) {
-            PermissionsList(
-                permissions = if (showReminder) {
-                    WennPermission.entries
-                } else {
-                    WennPermission.entries - WennPermission.EXACT_ALARMS
-                },
-            )
-        }
-
-        BackupSection(
-            exporter = exporter,
-            canExport = cycleDays.isNotEmpty(),
-            restoreTarget = if (!canEdit) {
-                null
-            } else {
-                { onProgress ->
-                    RestoreTarget(
-                        upsertCycleDay = { date, fields ->
-                            repository.upsertCycleDay(date, fields).exceptionOrNull()?.let { it.message ?: "" }
-                        },
-                        // Mots doux (Duo) : seuls ceux écrits par cet appareil peuvent être recréés.
-                        notes = duo?.let { repo ->
-                            RestoreNotesTarget(
-                                existing = partnerNotes,
-                                userId = repo.session.memberId,
-                                add = { date, message ->
-                                    repo.addPartnerNote(date, message).exceptionOrNull()?.let { it.message ?: "" }
-                                },
-                            )
-                        },
-                        onProgress = onProgress,
-                    )
-                }
-            },
-        )
-
+        // Rien n'est affiché sans plantage récent : pas d'enveloppe (pas d'espace vide).
         CrashSection()
 
-        UpdateSection(container.updateManager)
+        StaggeredAppear(7) { UpdateSection(container.updateManager) }
 
         if (duo != null) {
-            if (isOwner) OrbitSection(container, linked = spaceInfo?.orbitLinked == true)
-            CoupleSection(
-                container = container,
-                info = spaceInfo,
-                role = role,
-                coupleName = coupleName,
-                exporter = exporter,
-                canExport = cycleDays.isNotEmpty(),
-            )
+            if (isOwner) StaggeredAppear(8) { OrbitSection(container, linked = spaceInfo?.orbitLinked == true) }
+            StaggeredAppear(9) {
+                CoupleSection(
+                    container = container,
+                    info = spaceInfo,
+                    role = role,
+                    coupleName = coupleName,
+                    exporter = exporter,
+                    canExport = cycleDays.isNotEmpty(),
+                )
+            }
         }
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (duo != null) UnlinkDeviceButton(container, pendingCount)
-            TextButton(onClick = onChangeMode) {
-                Text(stringResource(if (isDuo) R.string.settings_to_solo else R.string.settings_to_duo))
+        StaggeredAppear(10) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (duo != null) UnlinkDeviceButton(container, pendingCount)
+                TextButton(onClick = onChangeMode) {
+                    Text(stringResource(if (isDuo) R.string.settings_to_solo else R.string.settings_to_duo))
+                }
             }
         }
     }

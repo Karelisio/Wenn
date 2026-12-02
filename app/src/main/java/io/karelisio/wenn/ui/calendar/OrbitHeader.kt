@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -161,7 +160,7 @@ private fun OrbitContent(orbit: OrbitState, prediction: CyclePrediction, daysUnt
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = pluralStringResource(R.plurals.orbit_days_before, daysUntil),
+                        text = stringResource(if (daysUntil == 1) R.string.widget_one_day_label else R.string.widget_days_label),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

@@ -27,7 +27,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -251,33 +254,34 @@ private fun MonthPager(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Legend(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val cookie = MaterialShapes.Cookie9Sided.toShape()
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        LegendItem(stringResource(R.string.legend_period), fill = colors.primary)
-        LegendItem(stringResource(R.string.legend_prediction), fill = colors.primary.copy(alpha = 0.16f), ring = colors.primary)
+        LegendItem(stringResource(R.string.legend_period), cookie, fill = colors.primary)
+        LegendItem(stringResource(R.string.legend_prediction), cookie, fill = colors.primary.copy(alpha = 0.16f), ring = colors.primary)
         LegendItem(
             stringResource(R.string.legend_fertile),
+            CircleShape,
             fill = colors.tertiary.copy(alpha = 0.30f),
             ring = colors.tertiary.copy(alpha = 0.65f),
         )
-        LegendItem(stringResource(R.string.legend_ovulation), fill = colors.tertiary)
+        LegendItem(stringResource(R.string.legend_ovulation), MaterialShapes.Clover4Leaf.toShape(), fill = colors.tertiary)
+        LegendItem(stringResource(R.string.legend_today), MaterialShapes.Sunny.toShape(), fill = Color.Transparent, ring = colors.primary)
     }
 }
 
 @Composable
-private fun LegendItem(label: String, fill: Color, ring: Color? = null) {
+private fun LegendItem(label: String, shape: Shape, fill: Color, ring: Color? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
-                .size(10.dp)
+                .size(12.dp)
                 .drawBehind {
-                    drawCircle(fill)
-                    if (ring != null) {
-                        val width = 1.5.dp.toPx()
-                        drawCircle(ring, radius = size.minDimension / 2 - width / 2, style = Stroke(width))
-                    }
+                    if (fill != Color.Transparent) drawShape(shape, fill)
+                    if (ring != null) strokeShape(shape, ring, 1.5.dp)
                 },
         )
         Spacer(Modifier.width(5.dp))

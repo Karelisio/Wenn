@@ -84,6 +84,30 @@
     <string name="dialog_cancel">Annuler</string>
 
     <!-- Calendrier -->
+    <!-- En-tête orbite du calendrier -->
+    <string name="legend_today">Aujourd\'hui</string>
+    <string name="phase_period">Règles</string>
+    <string name="phase_follicular">Phase folliculaire</string>
+    <string name="phase_fertile">Fenêtre fertile</string>
+    <string name="phase_ovulation">Ovulation</string>
+    <string name="phase_luteal">Phase lutéale</string>
+
+    <!-- Onboarding (premier lancement) -->
+    <string name="onboarding_logo_description">Logo de Wenn : un point en orbite autour d\'un anneau</string>
+    <string name="onboarding_welcome_title">Bienvenue dans Wenn</string>
+    <string name="onboarding_welcome_subtitle">Ton cycle en un coup d\'œil : règles, fenêtre fertile et prédictions, seule ou à deux.</string>
+    <string name="onboarding_next">Suivant</string>
+    <string name="onboarding_continue">Continuer</string>
+    <string name="onboarding_later">Plus tard</string>
+    <string name="onboarding_back">Retour</string>
+    <string name="onboarding_permission_step">Autorisation %1$d sur %2$d</string>
+    <string name="onboarding_permission_granted">Autorisation accordée</string>
+    <string name="onboarding_battery_honor">Sur ce téléphone (Honor, MagicOS), le système ferme les applis en arrière-plan pour économiser la batterie : sans cette autorisation, les rappels et la synchronisation peuvent arriver en retard, voire pas du tout. Dans l\'écran qui s\'ouvre, choisis « Autoriser ».</string>
+    <string name="onboarding_done_title">C\'est prêt !</string>
+    <string name="onboarding_done_subtitle">Touche un jour du calendrier pour noter tes règles. Tout reste modifiable dans Réglages.</string>
+    <string name="onboarding_start">Commencer</string>
+    <string name="onboarding_page_indicator">Étape %1$d sur %2$d</string>
+
     <string name="calendar_read_only">%1$s · lecture</string>
     <string name="calendar_cycle_day">Jour %1$d du cycle</string>
     <string name="calendar_cycle_ongoing">Cycle en cours</string>

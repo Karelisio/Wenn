@@ -1,23 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône de l'écran de démarrage : l'orbite un peu réduite, pour que le
-     point tienne dans le cercle visible du splash Android 12+. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:scaleX="0.85"
-        android:scaleY="0.85">
-        <path
-            android:pathData="M26,54 a28,28 0 1,0 56,0 a28,28 0 1,0 -56,0"
-            android:strokeColor="#E0577E"
-            android:strokeWidth="7"
-            android:fillColor="#00000000" />
-        <path
-            android:pathData="M62,33 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"
-            android:fillColor="#A13A5C" />
-    </group>
-</vector>
+<!-- Icône animée de l'écran de démarrage : l'orbite un peu réduite (le point
+     tient dans le cercle visible du splash Android 12+). L'anneau se trace
+     pendant que le point fait presque un tour avant de se poser à sa place
+     sur l'icône. L'état de base (sans animation, Android 8-11) est l'icône
+     finale. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group
+                android:pivotX="54"
+                android:pivotY="54"
+                android:scaleX="0.85"
+                android:scaleY="0.85">
+                <!-- Anneau : cercle r=28 centré en (54,54) -->
+                <path
+                    android:name="ring"
+                    android:pathData="M26,54 a28,28 0 1,0 56,0 a28,28 0 1,0 -56,0"
+                    android:strokeColor="#E0577E"
+                    android:strokeWidth="7"
+                    android:strokeLineCap="round"
+                    android:trimPathEnd="1"
+                    android:fillColor="#00000000" />
+                <!-- Point : cercle r=10 centré en (72,33), tourne autour du centre de l'anneau -->
+                <group
+                    android:name="dot"
+                    android:pivotX="54"
+                    android:pivotY="54">
+                    <path
+                        android:name="dotPath"
+                        android:pathData="M62,33 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"
+                        android:fillColor="#A13A5C" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="ring">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="750"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="trimPathEnd"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="dot">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="1000"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="rotation"
+                android:valueFrom="-300"
+                android:valueTo="0"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="dotPath">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="250"
+                android:propertyName="fillAlpha"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

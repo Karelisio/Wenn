@@ -13,9 +13,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.karelisio.wenn.data.LaunchState
 import io.karelisio.wenn.data.SettingsStore
 import io.karelisio.wenn.data.ThemeMode
-import io.karelisio.wenn.domain.AppMode
 import io.karelisio.wenn.ui.WennRoot
 import io.karelisio.wenn.ui.settings.UpdateSheetHost
 import io.karelisio.wenn.ui.theme.WennTheme
@@ -36,9 +36,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by container.settingsStore.themeMode.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
             val uiScale by container.settingsStore.uiScale.collectAsStateWithLifecycle(SettingsStore.DEFAULT_UI_SCALE)
-            // null tant que le réglage n'est pas lu, puis le mode (lui-même null avant le choix).
-            val mode by produceState<Result<AppMode?>?>(null) {
-                container.settingsStore.mode.collect { value = Result.success(it) }
+            // null tant que les réglages ne sont pas lus, puis le mode (lui-même null avant le choix).
+            val launch by produceState<LaunchState?>(null) {
+                container.settingsStore.launchState.collect { value = it }
             }
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -50,9 +50,9 @@ class MainActivity : ComponentActivity() {
                 // comme le `zoom` de la v1.
                 val base = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(base.density * uiScale, base.fontScale)) {
-                    mode?.let { loaded ->
+                    launch?.let { loaded ->
                         SideEffect { settingsLoaded = true }
-                        WennRoot(container, loaded.getOrNull())
+                        WennRoot(container, loaded.mode, loaded.onboardingDone)
                         UpdateSheetHost(container.updateManager)
                     }
                 }

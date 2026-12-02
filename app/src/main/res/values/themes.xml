@@ -5,10 +5,12 @@
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 
-    <!-- Écran de démarrage (core-splashscreen) : fond rose et orbite. -->
+    <!-- Écran de démarrage (core-splashscreen) : fond rose et orbite animée
+         (Android 12+ ; icône fixe avant). -->
     <style name="Theme.Wenn.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="windowSplashScreenAnimationDuration">1000</item>
         <item name="postSplashScreenTheme">@style/Theme.Wenn</item>
     </style>
 </resources>

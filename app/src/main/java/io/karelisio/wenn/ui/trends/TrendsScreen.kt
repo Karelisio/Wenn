@@ -30,6 +30,8 @@ import io.karelisio.wenn.data.CycleRepository
 import io.karelisio.wenn.domain.TrendsStats
 import io.karelisio.wenn.domain.computeTrendsStats
 import io.karelisio.wenn.domain.niceAxisTicks
+import io.karelisio.wenn.ui.components.StaggeredAppear
+import io.karelisio.wenn.ui.components.rememberCountUp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -58,18 +60,20 @@ fun TrendsScreen(repository: CycleRepository) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column {
-            Text(
-                text = stringResource(R.string.nav_trends),
-                style = MaterialTheme.typography.headlineLarge,
-                color = colors.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = stringResource(R.string.trends_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-            )
+        StaggeredAppear(0) {
+            Column {
+                Text(
+                    text = stringResource(R.string.nav_trends),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = colors.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = stringResource(R.string.trends_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
         }
         StatsCard(stats)
         CycleLengthCard(stats)
@@ -79,13 +83,17 @@ fun TrendsScreen(repository: CycleRepository) {
 
 @Composable
 private fun StatsCard(stats: TrendsStats) {
-    TrendsCard {
+    // Compteurs qui montent jusqu'à leur valeur à l'ouverture.
+    val averageCycle = rememberCountUp(stats.averageCycleLength)
+    val averagePeriod = rememberCountUp(stats.averagePeriodLength)
+    val variability = stats.variability?.let { rememberCountUp(it) }
+    TrendsCard(index = 1) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Stat(stringResource(R.string.trends_average), stringResource(R.string.trends_days_value, stats.averageCycleLength), Modifier.weight(1f))
-            Stat(stringResource(R.string.trends_period), stringResource(R.string.trends_days_value, stats.averagePeriodLength), Modifier.weight(1f))
+            Stat(stringResource(R.string.trends_average), stringResource(R.string.trends_days_value, averageCycle), Modifier.weight(1f))
+            Stat(stringResource(R.string.trends_period), stringResource(R.string.trends_days_value, averagePeriod), Modifier.weight(1f))
             Stat(
                 stringResource(R.string.trends_variability),
-                stats.variability?.let { stringResource(R.string.trends_variability_value, it) } ?: stringResource(R.string.trends_no_value),
+                variability?.let { stringResource(R.string.trends_variability_value, it) } ?: stringResource(R.string.trends_no_value),
                 Modifier.weight(1f),
             )
         }
@@ -108,7 +116,7 @@ private fun Stat(label: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun CycleLengthCard(stats: TrendsStats) {
-    TrendsCard(title = stringResource(R.string.trends_cycle_length_title)) {
+    TrendsCard(index = 2, title = stringResource(R.string.trends_cycle_length_title)) {
         if (stats.cycleLengths.isEmpty()) {
             Text(stringResource(R.string.trends_cycle_length_empty), style = MaterialTheme.typography.bodyMedium)
         } else {
@@ -148,21 +156,21 @@ private fun IntensityCards(stats: TrendsStats) {
     val flow = ChartSeries(stringResource(R.string.trends_series_flow), stats.intensity.map { it.flow }, MaterialTheme.colorScheme.primary)
     val pain = ChartSeries(stringResource(R.string.trends_series_pain), stats.intensity.map { it.pain }, MaterialTheme.colorScheme.tertiary)
 
-    TrendsCard(title = stringResource(R.string.trends_flow_title)) {
+    TrendsCard(index = 3, title = stringResource(R.string.trends_flow_title)) {
         if (!stats.hasFlow) {
             EmptyText(stringResource(R.string.trends_flow_empty))
         } else {
             LineChart(labels, listOf(flow), INTENSITY_TICKS, tickLabel, valueLabel, height = 210.dp)
         }
     }
-    TrendsCard(title = stringResource(R.string.trends_pain_title)) {
+    TrendsCard(index = 4, title = stringResource(R.string.trends_pain_title)) {
         if (!stats.hasPain) {
             EmptyText(stringResource(R.string.trends_pain_empty))
         } else {
             LineChart(labels, listOf(pain), INTENSITY_TICKS, tickLabel, valueLabel, height = 210.dp)
         }
     }
-    TrendsCard(title = stringResource(R.string.trends_compare_title)) {
+    TrendsCard(index = 5, title = stringResource(R.string.trends_compare_title)) {
         if (stats.intensity.isEmpty()) {
             EmptyText(stringResource(R.string.trends_compare_empty))
         } else {
@@ -185,22 +193,24 @@ private fun EmptyText(text: String) {
 }
 
 @Composable
-private fun TrendsCard(title: String? = null, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (title != null) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { heading() },
-                )
+private fun TrendsCard(index: Int, title: String? = null, content: @Composable () -> Unit) {
+    StaggeredAppear(index) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (title != null) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
+                content()
             }
-            content()
         }
     }
 }

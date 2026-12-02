@@ -1,5 +1,10 @@
 package io.karelisio.wenn.ui.calendar
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -31,6 +36,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -55,10 +67,14 @@ import io.karelisio.wenn.domain.SYMPTOM_LABELS
 import io.karelisio.wenn.domain.SYMPTOM_OPTIONS
 import io.karelisio.wenn.domain.isCustomMood
 import io.karelisio.wenn.domain.isCustomSymptom
+import io.karelisio.wenn.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** Durée de la goutte qui tombe puis de l'onde, à l'enregistrement. */
+private const val SAVE_DROP_MS = 560
 
 private val TITLE_FORMAT = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
 
@@ -139,6 +155,10 @@ fun DaySheet(
     }
 
     val saveErrorText = stringResource(R.string.sheet_save_error)
+    val haptic = LocalHapticFeedback.current
+    val reduceMotion = rememberReduceMotion()
+    // Goutte + onde sur le bouton une fois la saisie enregistrée (0 → 1).
+    val drop = remember { Animatable(0f) }
     fun save() {
         edited = true
         saving = true
@@ -146,9 +166,17 @@ fun DaySheet(
         scope.launch {
             val result = onSave(CycleDayFields.all(flow, vaginalPain, symptoms, mood, note.ifEmpty { null }))
             saving = false
-            result
-                .onSuccess { close() }
-                .onFailure { error = it.message ?: saveErrorText }
+            val failure = result.exceptionOrNull()
+            if (failure != null) {
+                error = failure.message ?: saveErrorText
+                return@launch
+            }
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            if (!reduceMotion) {
+                drop.snapTo(0f)
+                drop.animateTo(1f, tween(SAVE_DROP_MS, easing = LinearEasing))
+            }
+            close()
         }
     }
 
@@ -333,8 +361,14 @@ fun DaySheet(
                     Text(stringResource(R.string.sheet_close))
                 }
                 if (canEdit) {
-                    Button(onClick = ::save, enabled = !saving, modifier = Modifier.weight(2f)) {
-                        Text(stringResource(if (saving) R.string.sheet_saving else R.string.sheet_save))
+                    Box(Modifier.weight(2f)) {
+                        Button(onClick = ::save, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(if (saving) R.string.sheet_saving else R.string.sheet_save))
+                        }
+                        val dropColor = MaterialTheme.colorScheme.primary
+                        Canvas(Modifier.matchParentSize()) {
+                            if (drop.value > 0f && drop.value < 1f) drawSaveDrop(drop.value, dropColor)
+                        }
                     }
                 }
             }
@@ -388,6 +422,41 @@ private fun AddField(value: String, onValueChange: (String) -> Unit, placeholder
         )
         FilledTonalButton(onClick = onAdd, enabled = value.isNotBlank()) {
             Text(stringResource(R.string.sheet_add))
+        }
+    }
+}
+
+/**
+ * Goutte qui tombe sur le centre du bouton (première moitié de [t]) puis onde
+ * qui s'élargit en s'effaçant (seconde moitié). Dessinée hors des limites du
+ * bouton : l'onde reste visible autour de lui.
+ */
+private fun DrawScope.drawSaveDrop(t: Float, color: Color) {
+    val impact = 0.45f
+    val r = 6.dp.toPx()
+    if (t < impact) {
+        val fall = t / impact
+        val cy = center.y - 40.dp.toPx() * (1f - fall * fall)
+        val cx = center.x
+        val path = Path().apply {
+            moveTo(cx, cy - 2.2f * r)
+            cubicTo(cx + 0.3f * r, cy - 1.5f * r, cx + r, cy - 0.9f * r, cx + r, cy)
+            arcTo(Rect(cx - r, cy - r, cx + r, cy + r), 0f, 180f, false)
+            cubicTo(cx - r, cy - 0.9f * r, cx - 0.3f * r, cy - 1.5f * r, cx, cy - 2.2f * r)
+            close()
+        }
+        drawPath(path, color)
+    } else {
+        val wave = (t - impact) / (1f - impact)
+        val maxRadius = size.width * 0.55f
+        for (i in 0..1) {
+            val p = (wave - i * 0.25f).coerceIn(0f, 1f)
+            if (p <= 0f) continue
+            drawCircle(
+                color = color.copy(alpha = 0.55f * (1f - p)),
+                radius = r + (maxRadius - r) * p,
+                style = Stroke(3.dp.toPx() * (1f - p) + 1f),
+            )
         }
     }
 }

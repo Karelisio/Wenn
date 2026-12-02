@@ -26,6 +26,9 @@ enum class ThemeMode(val value: String) {
     }
 }
 
+/** Mode choisi (null avant le choix) et onboarding terminé ou non. */
+data class LaunchState(val mode: AppMode?, val onboardingDone: Boolean)
+
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /** Réglages de l'appareil (DataStore Preferences). */
@@ -36,6 +39,10 @@ class SettingsStore(context: Context) {
 
     /** null tant que le mode n'a pas été choisi (premier lancement). */
     val mode: Flow<AppMode?> = read { AppMode.fromValue(it[MODE]) }
+    /** Vrai une fois l'onboarding du premier lancement terminé (ou passé). */
+    val onboardingDone: Flow<Boolean> = read { it[ONBOARDING_DONE] ?: false }
+    /** Lu ensemble au démarrage, avant de quitter l'écran de démarrage. */
+    val launchState: Flow<LaunchState> = read { LaunchState(AppMode.fromValue(it[MODE]), it[ONBOARDING_DONE] ?: false) }
     val themeMode: Flow<ThemeMode> = read { ThemeMode.fromValue(it[THEME_MODE]) }
     val uiScale: Flow<Float> = read { prefs -> prefs[UI_SCALE]?.takeIf { it in UI_SCALES } ?: DEFAULT_UI_SCALE }
     val notificationsDaysBefore: Flow<Int> = read { it[NOTIFICATIONS_DAYS_BEFORE] ?: DEFAULT_NOTIFICATIONS_DAYS_BEFORE }
@@ -45,6 +52,10 @@ class SettingsStore(context: Context) {
 
     suspend fun setMode(mode: AppMode?) {
         store.edit { if (mode == null) it.remove(MODE) else it[MODE] = mode.value }
+    }
+
+    suspend fun setOnboardingDone(done: Boolean) {
+        store.edit { it[ONBOARDING_DONE] = done }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -79,5 +90,6 @@ class SettingsStore(context: Context) {
         private val NOTIFICATIONS_DAYS_BEFORE = intPreferencesKey("notifications_days_before")
         private val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
         private val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
+        private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     }
 }
