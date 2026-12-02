@@ -38,6 +38,13 @@ interface DuoStore {
      */
     suspend fun applySync(space: String, sentIds: List<Long>, plan: SyncPlan, info: SpaceInfo, cursor: Long)
 
+    /**
+     * Infos de l'espace modifiées hors sync (renommage, délai du rappel, lien
+     * Orbit), curseur inchangé. Sans copie enregistrée, rien n'est fait (la
+     * prochaine sync apportera les infos à jour).
+     */
+    suspend fun updateSpaceInfo(space: String, transform: (SpaceInfo) -> SpaceInfo)
+
     /** Tout ce que les espaces Duo ont laissé sur l'appareil (les données Solo restent). */
     suspend fun wipe()
 }
@@ -88,6 +95,15 @@ class RoomDuoStore(private val db: WennDatabase) : DuoStore {
             duoDao.upsertSpace(
                 DuoSpaceEntity(space, WennApi.json.encodeToString(SpaceInfo.serializer(), info), cursor),
             )
+        }
+    }
+
+    override suspend fun updateSpaceInfo(space: String, transform: (SpaceInfo) -> SpaceInfo) {
+        db.withTransaction {
+            val entity = duoDao.getSpace(space) ?: return@withTransaction
+            val info = runCatching { WennApi.json.decodeFromString(SpaceInfo.serializer(), entity.info) }.getOrNull()
+                ?: return@withTransaction
+            duoDao.upsertSpace(entity.copy(info = WennApi.json.encodeToString(SpaceInfo.serializer(), transform(info))))
         }
     }
 

@@ -1,5 +1,6 @@
 package io.karelisio.wenn.data
 
+import io.karelisio.wenn.data.remote.SpaceInfo
 import io.karelisio.wenn.data.remote.TABLE_CYCLE_DAYS
 import io.karelisio.wenn.data.remote.TABLE_PARTNER_NOTES
 import io.karelisio.wenn.domain.AppMode
@@ -37,7 +38,8 @@ class DuoRepository(
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) : CycleRepository {
     private val space = session.householdId
-    private val spaceInfo = store.observeSpace(space).map { it?.info }.distinctUntilChanged()
+    /** Infos de l'espace reçues du serveur (null avant la première sync). */
+    val spaceInfo: Flow<SpaceInfo?> = store.observeSpace(space).map { it?.info }.distinctUntilChanged()
     private val pending = store.observePending(space)
 
     override val mode = AppMode.DUO

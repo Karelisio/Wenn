@@ -18,11 +18,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.karelisio.wenn.AppContainer
 import io.karelisio.wenn.R
 import io.karelisio.wenn.data.CycleRepository
 import io.karelisio.wenn.ui.calendar.CalendarScreen
-import io.karelisio.wenn.ui.screens.SettingsScreen
 import io.karelisio.wenn.ui.screens.TrendsScreen
+import io.karelisio.wenn.ui.settings.SettingsScreen
 
 /** Onglets de la barre du bas. */
 enum class TopLevelDestination(
@@ -38,10 +39,9 @@ enum class TopLevelDestination(
 
 @Composable
 fun WennNavShell(
+    container: AppContainer,
     repository: CycleRepository,
     onChangeMode: () -> Unit,
-    /** Duo : délier cet appareil (null en Solo). */
-    onUnlinkDevice: (suspend () -> Unit)? = null,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -81,7 +81,7 @@ fun WennNavShell(
             composable(TopLevelDestination.Calendar.route) { CalendarScreen(repository) }
             composable(TopLevelDestination.Trends.route) { TrendsScreen() }
             composable(TopLevelDestination.Settings.route) {
-                SettingsScreen(repository = repository, onChangeMode = onChangeMode, onUnlinkDevice = onUnlinkDevice)
+                SettingsScreen(container = container, repository = repository, onChangeMode = onChangeMode)
             }
         }
     }

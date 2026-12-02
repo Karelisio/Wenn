@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <string name="app_name">Wenn</string>
 
     <string name="nav_calendar">Calendrier</string>
@@ -7,8 +7,6 @@
     <string name="nav_settings">Réglages</string>
 
     <string name="trends_placeholder">Tes tendances arrivent bientôt ici.</string>
-    <string name="settings_placeholder">Les réglages arrivent bientôt ici.</string>
-    <string name="settings_change_mode">Changer de mode</string>
 
     <!-- Choix du mode (premier lancement) -->
     <string name="mode_select_question">Comment veux-tu utiliser l\'app ?</string>
@@ -100,4 +98,143 @@
     <string name="sheet_save_error">Enregistrement impossible</string>
     <string name="sheet_add_partner_note">Ajouter un mot doux / rappel</string>
     <string name="sheet_partner_note_hint">Ex : Courage, je pense à toi 💕</string>
+
+    <!-- Réglages (Settings.tsx) -->
+    <string name="settings_title">Réglages</string>
+    <string name="settings_solo_title">Mode solo</string>
+    <string name="settings_solo_description">Aucun compte : tes données restent uniquement sur cet appareil et ne sont partagées avec personne.</string>
+    <string name="settings_to_solo">Passer en mode solo</string>
+    <string name="settings_to_duo">Passer en mode duo (compte partagé)</string>
+    <string name="dialog_continue">Continuer</string>
+    <string name="copy">Copier</string>
+    <string name="copied">Copié !</string>
+    <string name="copy_failed">Copie impossible : sélectionne le texte à la main.</string>
+
+    <!-- Apparence -->
+    <string name="settings_theme">Thème</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="settings_ui_scale">Taille de l\'affichage</string>
+    <string name="settings_ui_scale_description">Propre à cet appareil (texte et éléments plus grands ou plus petits).</string>
+    <string name="ui_scale_small">Petite</string>
+    <string name="ui_scale_normal">Normale</string>
+    <string name="ui_scale_large">Grande</string>
+    <string name="ui_scale_xlarge">Très grande</string>
+
+    <!-- Rappel de règles -->
+    <string name="reminder_section">Notifications</string>
+    <string name="reminder_section_description">Reçois une alerte avant le début prévu de tes règles.</string>
+    <string name="reminder_enable">Rappel de règles</string>
+    <string name="reminder_days_label">Prévenir</string>
+    <string name="reminder_day_of">Le jour J</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%1$d jour avant</item>
+        <item quantity="many">%1$d jours avant</item>
+        <item quantity="other">%1$d jours avant</item>
+    </plurals>
+    <string name="reminder_scheduled">Notification programmée ✅</string>
+    <string name="reminder_no_prediction">Pas encore assez de données pour prédire la prochaine notification.</string>
+    <string name="reminder_past">La date du rappel est déjà passée : il sera programmé pour tes prochaines règles prévues.</string>
+    <string name="reminder_permission_denied">Permission de notification refusée.</string>
+    <string name="reminder_days_error">Impossible d\'enregistrer le délai : %1$s</string>
+    <string name="reminder_title">Wenn 🌸</string>
+    <string name="reminder_body_today">Tes règles sont prévues aujourd\'hui.</string>
+    <plurals name="reminder_body_in_days">
+        <item quantity="one">Tes règles sont prévues dans %1$d jour.</item>
+        <item quantity="many">Tes règles sont prévues dans %1$d jours.</item>
+        <item quantity="other">Tes règles sont prévues dans %1$d jours.</item>
+    </plurals>
+    <string name="reminder_channel_name">Rappel de règles</string>
+    <string name="reminder_channel_description">Alerte avant le début prévu de tes règles.</string>
+
+    <!-- Autorisations -->
+    <string name="permissions_section">Autorisations</string>
+    <string name="permissions_section_description">Chaque bouton ouvre le bon écran des réglages du téléphone.</string>
+    <string name="permission_notifications">Notifications</string>
+    <string name="permission_notifications_description">Pour recevoir le rappel de règles.</string>
+    <string name="permission_exact_alarms">Alarmes et rappels</string>
+    <string name="permission_exact_alarms_description">Pour que le rappel de règles arrive à l\'heure même si Wenn n\'est pas ouverte.</string>
+    <string name="permission_install">Installer des applis</string>
+    <string name="permission_install_description">Pour installer les mises à jour de Wenn directement depuis l\'appli.</string>
+    <string name="permission_battery">Batterie sans restriction</string>
+    <string name="permission_battery_description">Pour que les rappels et la synchronisation ne soient pas retardés par l\'économie de batterie.</string>
+    <string name="permission_granted">Accordé ✓</string>
+    <string name="permission_allow">Autoriser</string>
+
+    <!-- Sauvegarde -->
+    <string name="backup_section">Sauvegarde</string>
+    <string name="backup_description">Exporte un fichier de secours avec tout ton historique. Utile en cas de changement de téléphone ou de perte d\'accès au compte.</string>
+    <string name="backup_export">Exporter mes données</string>
+    <string name="backup_exporting">Export…</string>
+    <string name="backup_exported">Sauvegarde exportée ✅</string>
+    <string name="backup_export_error">Échec de l\'export</string>
+    <string name="backup_restore">Restaurer une sauvegarde</string>
+    <string name="backup_restoring">Restauration…</string>
+    <string name="backup_restore_progress">Restauration… %1$d/%2$d</string>
+    <string name="backup_restore_error">Échec de la restauration</string>
+
+    <!-- Dernier plantage -->
+    <string name="crash_section">Dernière fermeture inattendue</string>
+    <string name="crash_description_when">L\'app s\'est fermée seule le %1$s. Copie ce rapport et envoie-le pour qu\'on corrige le problème.</string>
+    <string name="crash_description">L\'app s\'est fermée seule. Copie ce rapport et envoie-le pour qu\'on corrige le problème.</string>
+    <string name="crash_copied">Copié ✅</string>
+    <string name="crash_clear">Effacer</string>
+
+    <!-- Mises à jour -->
+    <string name="update_section">Mises à jour</string>
+    <string name="update_current_version">Version installée : %1$s</string>
+    <string name="update_check">Vérifier les mises à jour</string>
+    <string name="update_checking">Vérification…</string>
+    <string name="update_up_to_date">Tu as déjà la dernière version ✅</string>
+    <string name="update_check_error">Impossible de vérifier les mises à jour pour le moment.</string>
+    <string name="update_available">Version %1$s disponible</string>
+    <string name="update_show">Voir la mise à jour</string>
+    <string name="update_sheet_title">Nouveautés de la version %1$s</string>
+    <string name="update_install">Installer la version %1$s</string>
+    <string name="update_downloading">Téléchargement en cours… %1$d %%</string>
+    <string name="update_downloading_indeterminate">Téléchargement en cours…</string>
+    <string name="update_installing">Installation…</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_install_permission">Pour installer la mise à jour, autorise d\'abord Wenn à installer des applis :</string>
+    <string name="update_download_error">Le téléchargement de la mise à jour a échoué.</string>
+    <string name="update_install_error">L\'installation de la mise à jour a échoué.</string>
+    <string name="update_no_apk">Cette version ne contient pas de fichier à installer.</string>
+
+    <!-- Lier à Orbit -->
+    <string name="orbit_section">Lier à Orbit</string>
+    <string name="orbit_description">Orbit pourra afficher le résumé de ton cycle (phase, jour du cycle, prochaines règles estimées), en lecture seule — jamais le détail de tes saisies.</string>
+    <string name="orbit_is_linked">Orbit est actuellement lié.</string>
+    <string name="orbit_token_hint">Colle ce jeton dans Orbit. Il ne sera plus affiché ensuite :</string>
+    <string name="orbit_link">Lier à Orbit</string>
+    <string name="orbit_new_token">Nouveau jeton</string>
+    <string name="orbit_unlink">Délier</string>
+    <string name="orbit_new_token_confirm">Générer un nouveau jeton ? L\'ancien ne marchera plus : il faudra recoller le nouveau dans Orbit.</string>
+    <string name="orbit_unlink_confirm">Délier Orbit ? Son widget n\'affichera plus ton cycle.</string>
+    <string name="orbit_unlinked">Orbit délié</string>
+    <string name="orbit_link_error">Impossible de générer le jeton</string>
+
+    <!-- Couple lié -->
+    <string name="couple_section">Couple lié</string>
+    <string name="couple_name_label">Nom de l\'espace</string>
+    <string name="couple_rename">Renommer</string>
+    <string name="couple_renamed">Nom mis à jour ✅</string>
+    <string name="couple_role_owner">Tu es la titulaire</string>
+    <string name="couple_role_partner">Tu as un accès partenaire (lecture)</string>
+    <string name="couple_connected_owner">🔗 Connecté·e avec ton/ta partenaire — synchronisation active</string>
+    <string name="couple_connected_partner">🔗 Connecté·e avec la titulaire — synchronisation active</string>
+    <string name="couple_link_partner">Lier mon/ma partenaire</string>
+    <string name="couple_add_device">Ajouter un autre de mes appareils</string>
+    <string name="couple_code_for_partner">Sur le téléphone de ton/ta partenaire : Wenn → Duo → « J\'ai un code ». Valable 10 minutes, une seule fois :</string>
+    <string name="couple_code_for_me">Sur ton autre appareil : Wenn → Duo → « J\'ai un code ». Valable 10 minutes, une seule fois :</string>
+    <string name="couple_code_expires">Expire dans %1$s</string>
+    <string name="couple_code_error">Impossible de générer un code</string>
+    <string name="couple_delete">Supprimer cet espace / changer de rôle</string>
+    <string name="couple_leave">Quitter cet espace / changer de rôle</string>
+    <string name="couple_delete_warning">Supprimer cet espace effacera définitivement tout l\'historique Wenn (règles, symptômes, notes, mots doux). Le lien avec ton/ta partenaire et avec Orbit sera rompu (les données d\'Orbit, elles, ne sont pas touchées). Continuer ?</string>
+    <string name="couple_leave_warning">Tu vas te délier de cet espace (tu pourras en rejoindre un autre ou en créer un). Les données de la titulaire ne sont pas affectées. Continuer ?</string>
+    <string name="couple_delete_type">Pour confirmer la suppression définitive, tape SUPPRIMER :</string>
+    <string name="couple_delete_word" translatable="false">supprimer</string>
+    <string name="couple_delete_export">Exporter une sauvegarde d\'abord</string>
+    <string name="couple_delete_confirm">Supprimer définitivement</string>
 </resources>

@@ -48,7 +48,7 @@ fun WennRoot(container: AppContainer, mode: AppMode?) {
     Crossfade(targetState = screen, label = "root") { current ->
         when (current) {
             RootScreen.ModeSelect -> ModeSelectScreen(onSelect = setMode)
-            RootScreen.Solo -> WennNavShell(container.soloRepository, onChangeMode = { setMode(null) })
+            RootScreen.Solo -> WennNavShell(container, container.soloRepository, onChangeMode = { setMode(null) })
             RootScreen.Loading -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             is RootScreen.Pairing -> DuoPairingScreen(
                 unlinked = current.unlinked,
@@ -58,9 +58,9 @@ fun WennRoot(container: AppContainer, mode: AppMode?) {
                 onDismissUnlinked = container::clearUnlinkedMessage,
             )
             is RootScreen.Duo -> WennNavShell(
+                container = container,
                 repository = container.duoRepository(current.session),
                 onChangeMode = { setMode(null) },
-                onUnlinkDevice = container::unlinkDevice,
             )
         }
     }

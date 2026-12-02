@@ -126,6 +126,9 @@ abstract class DuoDao {
     @Query("SELECT * FROM duo_space WHERE space = :space")
     abstract fun observeSpace(space: String): Flow<DuoSpaceEntity?>
 
+    @Query("SELECT * FROM duo_space WHERE space = :space")
+    abstract suspend fun getSpace(space: String): DuoSpaceEntity?
+
     @Query("SELECT cursor FROM duo_space WHERE space = :space")
     abstract suspend fun cursor(space: String): Long?
 

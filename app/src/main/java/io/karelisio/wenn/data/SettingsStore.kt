@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.karelisio.wenn.domain.AppMode
@@ -39,6 +40,8 @@ class SettingsStore(context: Context) {
     val uiScale: Flow<Float> = read { prefs -> prefs[UI_SCALE]?.takeIf { it in UI_SCALES } ?: DEFAULT_UI_SCALE }
     val notificationsDaysBefore: Flow<Int> = read { it[NOTIFICATIONS_DAYS_BEFORE] ?: DEFAULT_NOTIFICATIONS_DAYS_BEFORE }
     val reminderEnabled: Flow<Boolean> = read { it[REMINDER_ENABLED] ?: false }
+    /** Dernière vérification réussie des mises à jour (ms epoch, 0 = jamais). */
+    val lastUpdateCheck: Flow<Long> = read { it[LAST_UPDATE_CHECK] ?: 0L }
 
     suspend fun setMode(mode: AppMode?) {
         store.edit { if (mode == null) it.remove(MODE) else it[MODE] = mode.value }
@@ -61,6 +64,10 @@ class SettingsStore(context: Context) {
         store.edit { it[REMINDER_ENABLED] = enabled }
     }
 
+    suspend fun setLastUpdateCheck(timeMillis: Long) {
+        store.edit { it[LAST_UPDATE_CHECK] = timeMillis }
+    }
+
     companion object {
         val UI_SCALES = listOf(0.85f, 1f, 1.15f, 1.3f)
         const val DEFAULT_UI_SCALE = 1f
@@ -71,5 +78,6 @@ class SettingsStore(context: Context) {
         private val UI_SCALE = floatPreferencesKey("ui_scale")
         private val NOTIFICATIONS_DAYS_BEFORE = intPreferencesKey("notifications_days_before")
         private val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
+        private val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
     }
 }

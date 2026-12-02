@@ -43,6 +43,11 @@ class InMemoryDuoStore : DuoStore {
         spaces.value = spaces.value + (space to StoredSpace(info, cursor))
     }
 
+    override suspend fun updateSpaceInfo(space: String, transform: (SpaceInfo) -> SpaceInfo) {
+        val current = spaces.value[space] ?: return
+        spaces.value = spaces.value + (space to current.copy(info = transform(current.info)))
+    }
+
     override suspend fun wipe() {
         days.value = emptyMap()
         notes.value = emptyMap()

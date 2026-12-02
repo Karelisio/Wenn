@@ -6,6 +6,7 @@ import android.net.Network
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import io.karelisio.wenn.crash.CrashLog
 import io.karelisio.wenn.domain.AppMode
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -22,7 +23,16 @@ class WennApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // En premier : une fermeture brutale pendant l'initialisation est aussi gardée.
+        CrashLog.install(this)
         container = AppContainer(this)
+
+        // Rappel de règles recalé à chaque changement de prédiction, de délai ou de mode.
+        container.appScope.launch {
+            container.reminderRequest.collect { request ->
+                runCatching { container.reminderScheduler.apply(request) }
+            }
+        }
 
         // Retour au premier plan (et ouverture de l'appli).
         ProcessLifecycleOwner.get().lifecycle.addObserver(

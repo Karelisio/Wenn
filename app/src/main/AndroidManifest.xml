@@ -5,8 +5,16 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Retour du réseau (sync des écritures faites hors ligne). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Rappels (jalon 5) et notification discrète de sync avant Android 12. -->
+    <!-- Rappel de règles et notification discrète de sync avant Android 12. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Rappel de règles à l'heure (réglage « Alarmes et rappels », Android 12+). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Rappel recalé après un redémarrage du téléphone. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Mise à jour in-app (APK de la Release GitHub). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Exemption d'optimisation de la batterie (rappels et sync fiables). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:name=".WennApp"
@@ -40,6 +48,29 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- Alarme du rappel de règles. -->
+        <receiver
+            android:name=".reminder.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- Recale le rappel : redémarrage, mise à jour, heure/fuseau, alarmes exactes accordées. -->
+        <receiver
+            android:name=".reminder.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Résultat de la session PackageInstaller (mise à jour in-app). -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
 
         <!-- Jeton FCM demandé à la main, seulement en Duo appairé (AppContainer.refreshFcmToken). -->
         <meta-data
