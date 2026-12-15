@@ -5,6 +5,8 @@ Historique des changements de Wenn, visibles directement dans l'app (Réglages
 
 ## Non publié
 
+## v2.0.1 — 2026-12-15
+
 - L'icône de l'onglet Tendances s'affiche de nouveau.
 
 ## v2.0.0 — 2026-12-02
